@@ -692,6 +692,7 @@ export function buildSeed(makeId: () => string): Contents {
     pillars: SEED_PILLARS,
     content: mergeById(content, weekly.content),
     revenues: seedRevenues([]),
+    prospectFilters: [],
   };
 }
 
