@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { EXHIBITOR_BUDGET, addBudgetAndContent, agencyBudgets, agencyWithinBudget, addEvents, addSeedTranslations, buildSeed, distributorPays, droppedEvents, duplicateEvents, exhibitorBudgets, markExhibitors, markVisitors, addRetargeting, estimateEventBudgets, markViaMeditech, meditechAttends, reestimateVisits, mailLanguages, offHolidays, productionWeeks, removeMedimapper, retargetingInAllMarkets, teamChanges, startMidDecember, visitVital } from './seed';
+import { EXHIBITOR_BUDGET, addBudgetAndContent, agencyBudgets, agencyWithinBudget, addEvents, addSeedTranslations, buildSeed, distributorPays, droppedEvents, duplicateEvents, exhibitorBudgets, markExhibitors, markVisitors, addRetargeting, estimateEventBudgets, markViaMeditech, meditechAttends, reestimateVisits, mailLanguages, offHolidays, productionWeeks, removeMedimapper, retargetingInAllMarkets, splitRetargeting, teamChanges, startMidDecember, visitVital } from './seed';
 import { beforeWeekend, daysBetween, shiftIso } from './dates';
 import { PREVIOUS_OFFSETS } from './templates';
 import { HOLIDAYS } from './dates';
@@ -225,24 +225,43 @@ describe('weekly rhythm 2027', () => {
 describe('Google retargeting campaign', () => {
   const build = () => { let n = 0; return buildSeed(() => `id${n++}`); };
 
-  it('runs on Google Ads in the nine markets with the whole Google budget, with its set-up to-dos', () => {
+  const googleAds = (items: Item[]) => items.filter((i) => i.type === 'campaign' && i.channel === 'Google Ads');
+
+  it('runs on Google Ads in the nine markets with the whole Google budget in 2027, after a set-up in December', () => {
     const data = build();
-    const campaign = data.items.find((i) => i.type === 'campaign' && i.channel === 'Google Ads')!;
-    expect(campaign).toMatchObject({ countries: ['BE', 'FR', 'DE', 'GB', 'LU', 'AT', 'ES', 'US', 'AU'], languages: ['nl', 'fr', 'de', 'en', 'es'], date: '2026-12-17', endDate: '2027-12-31', status: 'gepland', budgetPlanned: 16470, owner: 'Ioana' });
-    expect(campaign.translations?.en?.title).toBeTruthy();
-    const todos = data.todos.filter((t) => t.itemId === campaign.id);
+    const [setup, campaign] = googleAds(data.items);
+    const markets = { countries: ['BE', 'FR', 'DE', 'GB', 'LU', 'AT', 'ES', 'US', 'AU'], languages: ['nl', 'fr', 'de', 'en', 'es'], status: 'gepland', owner: 'Ioana' };
+    expect(setup).toMatchObject({ ...markets, date: '2026-12-17', endDate: '2026-12-31', budgetPlanned: 600 });
+    expect(campaign).toMatchObject({ ...markets, date: '2027-01-01', endDate: '2027-12-31', budgetPlanned: 16470 });
+    expect(campaign.translations?.en?.title && setup.translations?.en?.title).toBeTruthy();
+    const todos = data.todos.filter((t) => t.itemId === setup.id);
     expect(todos).toHaveLength(4);
-    expect(todos.every((t) => t.translations?.en?.title && t.dueDate <= campaign.date)).toBe(true);
+    expect(todos.every((t) => t.translations?.en?.title && t.dueDate <= setup.date)).toBe(true);
+    expect(data.todos.filter((t) => t.itemId === campaign.id).map((t) => [t.title, t.dueDate, t.owner])).toEqual([['Tussentijdse evaluatie en bijsturen', '2027-01-15', 'Ioana']]);
+  });
+
+  it('splits a campaign seeded with the whole budget from 17 December, once, keeping the set-up to-dos', () => {
+    const data = build();
+    expect(splitRetargeting(data, () => 'x')).toEqual({ items: [], todos: [] });
+    const [setup, campaign] = googleAds(data.items);
+    const older = { ...campaign, id: setup.id, date: '2026-12-17', createdAt: setup.createdAt };
+    const items = data.items.filter((i) => i.id !== campaign.id).map((i) => (i.id === setup.id ? older : i));
+    let n = 0;
+    const changes = splitRetargeting({ items }, () => `new${n++}`);
+    expect(changes.items.map((i) => [i.id, i.date, i.endDate, i.budgetPlanned])).toEqual([[setup.id, '2026-12-17', '2026-12-31', 600], ['new0', '2027-01-01', '2027-12-31', 16470]]);
+    expect(changes.items[0].title).toBe(setup.title);
+    expect(changes.todos.map((t) => [t.itemId, t.dueDate, t.owner])).toEqual([['new0', '2027-01-15', 'Ioana']]);
+    expect(splitRetargeting({ items: items.map((i) => (i.id === setup.id ? { ...older, budgetPlanned: 12000 } : i)) }, () => 'x').items).toEqual([]);
   });
 
   it('moves older data from four markets to nine, once, keeping an amount someone entered', () => {
     const data = build();
     expect(retargetingInAllMarkets(data)).toEqual({ items: [], todos: [] });
-    const campaign = data.items.find((i) => i.type === 'campaign' && i.channel === 'Google Ads')!;
+    const [campaign, { title }] = googleAds(data.items);
     const older = { ...campaign, title: 'Google retargeting websitebezoekers (BE, FR, AU, DE)', countries: ['BE', 'FR', 'AU', 'DE'], budgetPlanned: 9000 };
     const todos = data.todos.map((t) => (t.itemId === campaign.id && t.title === 'Remarketingdoelgroep per markt aanmaken' ? { ...t, title: 'Remarketingdoelgroep per land aanmaken (BE, FR, AU, DE)' } : t));
     const changes = retargetingInAllMarkets({ items: data.items.map((i) => (i.id === campaign.id ? older : i)), todos });
-    expect(changes.items.map((i) => [i.title, i.countries.length, i.budgetPlanned])).toEqual([[campaign.title, 9, 9000]]);
+    expect(changes.items.map((i) => [i.title, i.countries.length, i.budgetPlanned])).toEqual([[title, 9, 9000]]);
     expect(changes.todos.map((t) => t.title)).toEqual(['Remarketingdoelgroep per markt aanmaken']);
     expect(addRetargeting({ ...data, items: data.items.map((i) => (i.id === campaign.id ? older : i)) })).toEqual({});
   });
@@ -252,8 +271,8 @@ describe('Google retargeting campaign', () => {
     expect(addRetargeting(data)).toEqual({});
     const old = { ...data, items: data.items.filter((i) => i.type !== 'campaign'), todos: [] };
     const added = addRetargeting(old);
-    expect(added.items).toHaveLength(1);
-    expect(added.todos!.every((t) => t.itemId === added.items![0].id)).toBe(true);
+    expect(added.items).toHaveLength(2);
+    expect(added.todos!.every((t) => added.items!.some((i) => i.id === t.itemId))).toBe(true);
   });
 });
 

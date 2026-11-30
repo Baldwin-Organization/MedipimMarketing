@@ -176,8 +176,10 @@ contentstuk "Lancering nieuwe UX Belgisch platform".
 
 De publicaties starten in de week van 14 december 2026, de voorbereiding een productieweek
 eerder, vanaf maandag 30 november: geen to do valt vroeger. De Google-retargeting (alle negen
-markten, het volledige Google-budget van € 16.470) wordt begin december opgezet en gaat live
-op 17 december; de wekelijkse posts op de
+markten) wordt begin december opgezet en gaat live op 17 december. Die opstart is een apart
+item met de opzet-to-do's en € 600 voor de twee weken in december; de campagne zelf loopt van
+1 januari tot eind 2027 met het volledige Google-budget van € 16.470, zodat die kosten in 2027
+tellen. De wekelijkse posts op de
 Medipim-pagina beginnen op 15 december. De drie vervolgposts over de nieuwe UX (rondleiding, drie
 dingen die je misschien nog niet zag, vraag van sales) staan als idee zonder datum. Een browser
 met oudere startinhoud verschuift eenmalig mee, behalve items die iemand al verplaatste.
