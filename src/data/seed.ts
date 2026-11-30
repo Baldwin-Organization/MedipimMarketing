@@ -6,6 +6,7 @@ import { seedRevenues } from './potential';
 import { eventLanguages, eventTodoDay, planEvents, visitorPostTexts } from './seed-events';
 import { addOutbound, buildOutbound, outboundProduction, outboundWaveDates } from './seed-outbound';
 import { AGENCY_SHARE, BUDGET_2027_AGENCY_ON_TOP, SEED_BUDGETS, SEED_PILLARS, UX_LAUNCH_CONTENT_ID, academyLanguages, academyUpdate, buildSeedContent, contentIdeasUpdate, decemberFillUpdate, weeklyFillUpdate } from './seed-content';
+import { addPlacements, buildPlacements } from './seed-media';
 import { moveItem, scopeTodos } from './schedule';
 import { WEEKLY_CHANNEL, WEEKLY_FROM, scheduleWeekly } from './seed-weekly';
 import { PREP_FROM, PREVIOUS_OFFSETS, TODO_TEMPLATES } from './templates';
@@ -341,6 +342,7 @@ export const SEED_UPDATES: { key: string; apply: (data: Contents) => SeedChanges
   { key: 'mc-seed-updates-35', apply: (data) => mailLanguages(data, newId) },
   { key: 'mc-seed-updates-36', apply: (data) => ({ todos: offHolidays(data) }) },
   { key: 'mc-seed-updates-37', apply: outboundWaveDates },
+  { key: 'mc-seed-updates-38', apply: (data) => addPlacements(data, newId) },
 ];
 
 /** The agency's service fee for every year with a budget and no agency line yet, at its share of the other lines. */
@@ -681,10 +683,11 @@ export function buildSeed(makeId: () => string): Contents {
   const retargeting = buildRetargeting(makeId, now);
   const events = planEvents({ items, todos }, makeId);
   const outbound = buildOutbound(makeId, now);
-  const planned = [...items, retargeting.item, ...events.items, ...outbound.items];
+  const placements = buildPlacements(makeId, now);
+  const planned = [...items, retargeting.item, ...events.items, ...outbound.items, ...placements.items];
   const content = buildSeedContent(now);
   const weekly = scheduleWeekly({ items: planned, content, pillars: SEED_PILLARS }, makeId);
-  const team = assignTeam({ items: mergeById(planned, weekly.items), todos: [...todos, ...retargeting.todos, ...events.todos, ...outbound.todos, ...weekly.todos] });
+  const team = assignTeam({ items: mergeById(planned, weekly.items), todos: [...todos, ...retargeting.todos, ...events.todos, ...outbound.todos, ...placements.todos, ...weekly.todos] });
   return {
     items: team.items,
     todos: team.todos,

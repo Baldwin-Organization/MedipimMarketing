@@ -69,7 +69,13 @@ De interface is tweetalig (Nederlands en Engels, te wisselen onderaan de zijbalk
   targeting, tussentijdse evaluatie, rapportering). Gegroepeerd als lopend, komend en
   afgelopen, filterbaar per kanaal.
 - **PR & vakmedia**: advertenties, advertorials, persberichten, interviews, vakartikels en
-  opiniestukken, met het medium (titel) en de publicatiedatum, per maand gegroepeerd.
+  opiniestukken, met het medium (titel) en de publicatiedatum, per maand gegroepeerd. De
+  startinhoud plant zes plaatsingen (campagne "Vakmedia 2027") die samen het volledige
+  vakmediabudget besteden: twee per land rond de beurs met een stand. Frankrijk rond
+  PharmagoraPlus (Le Moniteur des pharmacies, Pharmaceutiques), Duitsland rond Expopharm
+  (Pharmazeutische Zeitung, Pharma Relations), het VK rond The Pharmacy Show
+  (Chemist+Druggist, pharmaphorum). Voor Le Moniteur en C+D is het bedrag een schatting tot
+  de offerte binnen is; die aanvraag staat als to do bij Nele.
 - **Content**: wat we willen delen, los van kanaal en datum. De contentmix bestaat uit
   pijlers met een streefaandeel (startvoorstel: product & platform 25%, data & expertise 25%,
   klanten & cases 20%, sector & events 20%, team & cultuur 10%), naast het aandeel dat gepland
