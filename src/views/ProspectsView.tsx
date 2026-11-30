@@ -17,10 +17,14 @@ const PAGE = 100;
 /** Up to this many values a condition shows them all as chips; with more, a list to pick from. */
 const CHIP_LIMIT = 10;
 /** Values in a fixed order rather than by count. */
-const FIXED_ORDER: Partial<Record<ProspectField, string[]>> = { audience: CRM_AUDIENCES, priority: ['A', 'B', 'C', ''], market: ['bestaand', 'nieuw'] };
+const FIXED_ORDER: Partial<Record<ProspectField, string[]>> = {
+  audience: CRM_AUDIENCES,
+  profile: ['gh', 'pr', 'sw', 'gh+pr', 'gh+sw', 'pr+sw', 'gh+pr+sw'],
+  priority: ['A', 'B', 'C', ''], market: ['bestaand', 'nieuw'],
+};
 /** Stands for "no value" in a <select>, whose empty value is its placeholder. */
 const NO_VALUE = '∅';
-const EXPORT_WIDTH: Partial<Record<ExportColumn, number>> = { email: 34, name: 24, title: 32, role: 28, organisation: 32, entity: 28, segment: 30, emailCheck: 24, website: 30, linkedin: 36 };
+const EXPORT_WIDTH: Partial<Record<ExportColumn, number>> = { email: 34, name: 24, title: 32, role: 28, organisation: 32, entity: 28, profile: 26, segment: 30, emailCheck: 24, website: 30, linkedin: 36 };
 
 const blankDraft = (): ProspectFilterDraft => ({ name: '', search: '', conditions: newFilterConditions() });
 
@@ -32,6 +36,10 @@ function valueLabel(field: ProspectField, value: string): string {
   if (!value) return field === 'priority' ? p.noPriority : p.unknown;
   switch (field) {
     case 'audience': return p.audiences[value as CrmAudience] ?? value;
+    case 'profile': {
+      const names = value.split('+').map((a) => p.audiences[a as CrmAudience] ?? a);
+      return names.length === 1 ? p.profileOnly(names[0]) : p.profileMixed(names);
+    }
     case 'country': return country(value);
     case 'market': return p.markets[value] ?? value;
     case 'kind': return p.kinds[value] ?? value;
@@ -46,6 +54,7 @@ const EXPORT_LABELS = {
   country,
   kind: (k: string) => valueLabel('kind', k),
   emailCheck: (e: string) => valueLabel('emailCheck', e),
+  profile: (v: string) => valueLabel('profile', v),
 };
 
 const PRIO_TONE: Record<string, 'success' | 'info' | 'neutral'> = { A: 'success', B: 'info', C: 'neutral' };

@@ -166,7 +166,7 @@ export interface ContentPiece {
 }
 
 /** A property of a CRM prospect that a filter condition can test. */
-export type ProspectField = 'audience' | 'country' | 'market' | 'priority' | 'segment' | 'role' | 'kind' | 'emailCheck' | 'origin';
+export type ProspectField = 'audience' | 'profile' | 'country' | 'market' | 'priority' | 'segment' | 'role' | 'kind' | 'emailCheck' | 'origin';
 
 /** Keeps the prospects whose field has one of the values, or, with `exclude`, none of them. No values: no restriction. */
 export interface ProspectCondition {
