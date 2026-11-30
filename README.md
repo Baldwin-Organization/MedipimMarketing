@@ -131,7 +131,8 @@ De interface is tweetalig (Nederlands en Engels, te wisselen onderaan de zijbalk
   (`server/`), zodat geen sleutel in de browser komt.
 - **CRM Prospects**: de contacten met een e-mailadres uit de CRM van CRM-business-medimapper,
   enkel groothandels, producenten en apotheeksoftware (geen ziekenhuizen of agentschappen).
-  Een filter bestaat uit voorwaarden op doelgroep, land, markt, prioriteit, segment, rol,
+  Een filter bestaat uit voorwaarden op doelgroep, soort organisatie (wat de organisatie over
+  al haar CRM-records is: enkel groothandel, enkel producent, groothandel + producent, ...), land, markt, prioriteit, segment, rol,
   soort contact, e-mailcontrole en herkomst ("is" of "is niet"; waarden binnen een voorwaarde
   zijn "of", voorwaarden onderling "en"), plus een zoekterm. Filters bewaar je met een naam
   (lokaal, zoals de rest). "Exporteren naar Excel" geeft één rij per uniek adres, prioriteit A
