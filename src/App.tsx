@@ -16,8 +16,9 @@ import { EventsView } from './views/EventsView';
 import { ImpactView } from './views/ImpactView';
 import { ItemDrawer } from './views/ItemDrawer';
 import { PrView } from './views/PrView';
+import { ProspectsView } from './views/ProspectsView';
 
-/** Dashboard and the brand first, then the work that carries it, then the money and what it brings; `group` starts a new block. */
+/** Dashboard and the brand first, then the work that carries it, then the money and what it brings, then who we reach; `group` starts a new block. */
 const NAV: { to: string; key: keyof typeof t.app.nav; icon: IconName; group?: true }[] = [
   { to: '/dashboard', key: 'dashboard', icon: 'space_dashboard' },
   { to: '/merk', key: 'brand', icon: 'verified' },
@@ -28,6 +29,7 @@ const NAV: { to: string; key: keyof typeof t.app.nav; icon: IconName; group?: tr
   { to: '/pr', key: 'pr', icon: 'article' },
   { to: '/budget', key: 'budget', icon: 'payments', group: true },
   { to: '/impact', key: 'impact', icon: 'insights' },
+  { to: '/prospects', key: 'prospects', icon: 'contact_mail', group: true },
 ];
 
 function useLanguage() {
@@ -134,6 +136,7 @@ export function App() {
               <Route path="/merk" element={<BrandView />} />
               <Route path="/budget" element={<BudgetView />} />
               <Route path="/impact" element={<ImpactView />} />
+              <Route path="/prospects" element={<ProspectsView />} />
               <Route path="*" element={<Navigate to="/dashboard" replace />} />
             </Routes>
           ) : (

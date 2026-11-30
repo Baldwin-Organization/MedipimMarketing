@@ -1,8 +1,8 @@
 import { t } from '../i18n';
 import { openDB, type DBSchema, type IDBPDatabase } from 'idb';
-import type { Budget, ContentPiece, ContentPillar, Dataset, Item, MarketRevenue, Todo } from './types';
+import type { Budget, ContentPiece, ContentPillar, Dataset, Item, MarketRevenue, ProspectFilter, Todo } from './types';
 
-export interface Contents { items: Item[]; todos: Todo[]; budgets: Budget[]; pillars: ContentPillar[]; content: ContentPiece[]; revenues: MarketRevenue[] }
+export interface Contents { items: Item[]; todos: Todo[]; budgets: Budget[]; pillars: ContentPillar[]; content: ContentPiece[]; revenues: MarketRevenue[]; prospectFilters: ProspectFilter[] }
 
 /**
  * The only seam between the app and storage. Swap `IndexedDbRepository` for an API-backed
@@ -20,6 +20,8 @@ export interface Repository {
   saveContent(pieces: ContentPiece[]): Promise<void>;
   deleteContent(id: string): Promise<void>;
   saveRevenues(revenues: MarketRevenue[]): Promise<void>;
+  saveProspectFilters(filters: ProspectFilter[]): Promise<void>;
+  deleteProspectFilter(id: string): Promise<void>;
   replaceAll(data: Contents): Promise<void>;
   isEmpty(): Promise<boolean>;
 }
@@ -31,6 +33,7 @@ interface CalendarDb extends DBSchema {
   pillars: { key: string; value: ContentPillar };
   content: { key: string; value: ContentPiece };
   revenues: { key: string; value: MarketRevenue };
+  prospectFilters: { key: string; value: ProspectFilter };
 }
 
 const DB_NAME = 'medipim-marketing-calendar-v2';
@@ -40,7 +43,7 @@ export class IndexedDbRepository implements Repository {
 
   /** `onBlocked` runs while a tab with an older version keeps the database open and the upgrade waits. */
   constructor(name = DB_NAME, onBlocked?: () => void) {
-    this.db = openDB<CalendarDb>(name, 4, {
+    this.db = openDB<CalendarDb>(name, 5, {
       blocked: () => onBlocked?.(),
       // Tabs that never get the upgrade signal hang every newer version, so make way and load it.
       blocking: () => location.reload(),
@@ -56,16 +59,17 @@ export class IndexedDbRepository implements Repository {
           db.createObjectStore('content', { keyPath: 'id' });
         }
         if (oldVersion < 4) db.createObjectStore('revenues', { keyPath: 'id' });
+        if (oldVersion < 5) db.createObjectStore('prospectFilters', { keyPath: 'id' });
       },
     });
   }
 
   async load() {
     const db = await this.db;
-    const [items, todos, budgets, pillars, content, revenues] = await Promise.all([
-      db.getAll('items'), db.getAll('todos'), db.getAll('budgets'), db.getAll('pillars'), db.getAll('content'), db.getAll('revenues'),
+    const [items, todos, budgets, pillars, content, revenues, prospectFilters] = await Promise.all([
+      db.getAll('items'), db.getAll('todos'), db.getAll('budgets'), db.getAll('pillars'), db.getAll('content'), db.getAll('revenues'), db.getAll('prospectFilters'),
     ]);
-    return { items: items.map(normalizeItem), todos, budgets: budgets.filter(isLineBudget), pillars, content, revenues };
+    return { items: items.map(normalizeItem), todos, budgets: budgets.filter(isLineBudget), pillars, content, revenues, prospectFilters };
   }
 
   async isEmpty() {
@@ -106,7 +110,15 @@ export class IndexedDbRepository implements Repository {
     await this.putAll('revenues', revenues);
   }
 
-  private async putAll<S extends 'budgets' | 'pillars' | 'content' | 'revenues'>(store: S, values: CalendarDb[S]['value'][]) {
+  async saveProspectFilters(filters: ProspectFilter[]) {
+    await this.putAll('prospectFilters', filters);
+  }
+
+  async deleteProspectFilter(id: string) {
+    await (await this.db).delete('prospectFilters', id);
+  }
+
+  private async putAll<S extends 'budgets' | 'pillars' | 'content' | 'revenues' | 'prospectFilters'>(store: S, values: CalendarDb[S]['value'][]) {
     const tx = (await this.db).transaction(store, 'readwrite');
     await Promise.all([...values.map((v) => tx.store.put(v)), tx.done]);
   }
@@ -126,9 +138,9 @@ export class IndexedDbRepository implements Repository {
     ]);
   }
 
-  async replaceAll({ items, todos, budgets, pillars, content, revenues }: Contents) {
+  async replaceAll({ items, todos, budgets, pillars, content, revenues, prospectFilters }: Contents) {
     const db = await this.db;
-    const stores = ['items', 'todos', 'budgets', 'pillars', 'content', 'revenues'] as const;
+    const stores = ['items', 'todos', 'budgets', 'pillars', 'content', 'revenues', 'prospectFilters'] as const;
     const tx = db.transaction(stores, 'readwrite');
     await Promise.all(stores.map((s) => tx.objectStore(s).clear()));
     await Promise.all([
@@ -138,6 +150,7 @@ export class IndexedDbRepository implements Repository {
       ...pillars.map((p) => tx.objectStore('pillars').put(p)),
       ...content.map((c) => tx.objectStore('content').put(c)),
       ...revenues.map((r) => tx.objectStore('revenues').put(r)),
+      ...prospectFilters.map((f) => tx.objectStore('prospectFilters').put(f)),
       tx.done,
     ]);
   }
@@ -146,8 +159,8 @@ export class IndexedDbRepository implements Repository {
 /** Budgets were set per item type before budget lines existed; those records no longer apply. */
 const isLineBudget = (b: Budget) => typeof b.line === 'string';
 
-export function toDataset({ items, todos, budgets, pillars, content, revenues }: Contents): Dataset {
-  return { version: 1, exportedAt: new Date().toISOString(), items, todos, budgets, pillars, content, revenues };
+export function toDataset({ items, todos, budgets, pillars, content, revenues, prospectFilters }: Contents): Dataset {
+  return { version: 1, exportedAt: new Date().toISOString(), items, todos, budgets, pillars, content, revenues, prospectFilters };
 }
 
 /** Fills the dimension fields for items stored or exported before they existed. */
@@ -167,6 +180,7 @@ export function parseDataset(json: string): Dataset & Contents {
     pillars: data.pillars ?? [],
     content: data.content ?? [],
     revenues: data.revenues ?? [],
+    prospectFilters: data.prospectFilters ?? [],
   };
 }
 

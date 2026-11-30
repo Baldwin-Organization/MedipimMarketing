@@ -129,6 +129,15 @@ De interface is tweetalig (Nederlands en Engels, te wisselen onderaan de zijbalk
   tegenover de periode ervoor. Onder de grafieken per dag staan de mails, campagnes,
   beurzen, PR en calls uit de planner op hun startdag. De cijfers komen van de server
   (`server/`), zodat geen sleutel in de browser komt.
+- **CRM Prospects**: de contacten met een e-mailadres uit de CRM van CRM-business-medimapper,
+  enkel groothandels, producenten en apotheeksoftware (geen ziekenhuizen of agentschappen).
+  Een filter bestaat uit voorwaarden op doelgroep, land, markt, prioriteit, segment, rol,
+  soort contact, e-mailcontrole en herkomst ("is" of "is niet"; waarden binnen een voorwaarde
+  zijn "of", voorwaarden onderling "en"), plus een zoekterm. Filters bewaar je met een naam
+  (lokaal, zoals de rest). "Exporteren naar Excel" geeft één rij per uniek adres, prioriteit A
+  eerst, met voor- en achternaam apart, klaar voor de nieuwsbrieftool. Organisaties die bezwaar
+  maakten tegen prospectie komen er niet in; een nieuw filter laat adressen weg die niet op de
+  bronpagina gevonden werden. De server leest de CRM-database alleen (`server/crm.mjs`).
 - **Lokale opslag** in IndexedDB, met JSON-export en -import en een knop om de
   startinhoud te herstellen. Donkere modus.
 - **Twee talen**: NL/EN-schakelaar onderaan de zijbalk; de keuze wordt in de browser
@@ -213,7 +222,8 @@ Het team: Nele, Maarten, Ioana en Kjell (`OWNERS` in `src/data/meta.ts`).
 
 ```
 server/
-  index.mjs          serveert dist/ achter basic auth en /api/impact/*
+  index.mjs          serveert dist/ achter basic auth, /api/impact/* en /api/crm/prospects
+  crm.mjs            prospects uit de CRM-database (alleen lezen)
   google.mjs         Search Console, GA4 en Google Ads (via GA4) met een OAuth-client met leesrechten
   teamleader.mjs     deals uit Teamleader, met het roterende refresh token
 tools/
@@ -227,6 +237,7 @@ src/
     templates.ts     standaard-to do's per type
     budget.ts        budgetpost per item, totalen per post, kwartaal, doelgroep en markt
     content.ts       contentmix per pijler, periode, tellingen per formaat en doelgroep
+    prospects.ts     CRM-prospects: filteren, ontdubbelen en Excel-rijen
     repository.ts    opslaginterface + IndexedDB-implementatie
     store.tsx        React-state bovenop de repository
     seed.ts          startinhoud: eventkalender 2027, eenmalige updates
@@ -235,7 +246,7 @@ src/
     nl.ts            Nederlandse interfacetekst (bron, bepaalt de vorm van het woordenboek)
     en.ts            Engelse vertaling
     index.ts         huidige taal, t, labels voor kanalen, statussen en to do's
-  views/             Dashboard, Kalender, Beurzen, Campagnes, PR, Content, Budget, Impact, formulieren
+  views/             Dashboard, Kalender, Beurzen, Campagnes, PR, Content, Budget, Impact, CRM Prospects, formulieren
   components/        knoppen, chips, pills, kalenderitems (Medipim-stijl)
   styles/
     medipim-tokens.css  kopie van public/tokens uit het design system
@@ -272,6 +283,10 @@ De impactpagina gebruikt deze Railway-variabelen:
 | `TEAMLEADER_REFRESH_TOKEN` | Een eigen autorisatie, gezet door `node tools/teamleader-auth.mjs` |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REFRESH_TOKEN` | Desktop-client van het Google Cloud-project `medipim-marketing-machine` en een login met leesrechten op Search Console en Analytics, gezet door `node tools/google-auth.mjs <client JSON>` |
 | `GA4_PROPERTY_ID` | De GA4-property van www.medipim.com |
+
+CRM Prospects gebruikt `CRM_DATABASE_URL`: de Postgres-URL van de CRM (dezelfde als
+`DATABASE_URL` in CRM-business-medimapper). De server opent ze in alleen-lezen-transacties en
+houdt het resultaat bij tot er een nieuwe import is.
 
 Een Teamleader-refresh token werkt één keer; de server bewaart het volgende op het volume
 `/data` (`TOKEN_DIR`). Gebruik daarom nooit het token van de website of van een andere

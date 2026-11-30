@@ -165,6 +165,27 @@ export interface ContentPiece {
   updatedAt: string;
 }
 
+/** A property of a CRM prospect that a filter condition can test. */
+export type ProspectField = 'audience' | 'country' | 'market' | 'priority' | 'segment' | 'role' | 'kind' | 'emailCheck' | 'origin';
+
+/** Keeps the prospects whose field has one of the values, or, with `exclude`, none of them. No values: no restriction. */
+export interface ProspectCondition {
+  field: ProspectField;
+  exclude?: boolean;
+  values: string[];
+}
+
+/** A saved selection of CRM prospects, e.g. the mailing list of a newsletter. Conditions all apply. */
+export interface ProspectFilter {
+  id: string;
+  name: string;
+  conditions: ProspectCondition[];
+  /** Words that must all occur in the organisation, name, function or e-mail. */
+  search: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
 export interface Dataset {
   version: 1;
   exportedAt: string;
@@ -177,4 +198,6 @@ export interface Dataset {
   content?: ContentPiece[];
   /** Absent in exports made before revenue per country existed. */
   revenues?: MarketRevenue[];
+  /** Absent in exports made before CRM Prospects existed. */
+  prospectFilters?: ProspectFilter[];
 }

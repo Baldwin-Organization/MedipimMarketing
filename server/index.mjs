@@ -1,12 +1,15 @@
 /**
  * Serves the built app behind basic auth and answers /api/impact/* from Search Console, Google Analytics and
- * Teamleader, so no key ever reaches the browser. Settings come from the environment (on Railway) or .env.local.
+ * Teamleader, and /api/crm/prospects from the MediMapper CRM, so no key ever reaches the browser. Settings come
+ * from the environment (on Railway) or .env.local.
  */
 import { createReadStream, existsSync, readFileSync, statSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { dirname, extname, join, normalize, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { gzipSync } from 'node:zlib';
 import bcrypt from 'bcryptjs';
+import { prospects } from './crm.mjs';
 import { ads, analytics, searchConsole } from './google.mjs';
 import { teamleader } from './teamleader.mjs';
 
@@ -65,6 +68,19 @@ async function api(res, url) {
   }
 }
 
+async function crm(req, res) {
+  try {
+    const data = await prospects();
+    const json = JSON.stringify(data);
+    if (!/\bgzip\b/.test(req.headers['accept-encoding'] ?? '')) return send(res, 200, data);
+    res.writeHead(200, { 'Content-Type': 'application/json', 'Content-Encoding': 'gzip', 'Cache-Control': 'no-store', Vary: 'Accept-Encoding' })
+      .end(gzipSync(json));
+  } catch (err) {
+    console.error(JSON.stringify({ route: '/api/crm/prospects', error: String(err?.message ?? err) }));
+    send(res, err?.code === 'not_configured' ? 503 : 502, { error: err?.code ?? 'upstream', message: String(err?.message ?? err) });
+  }
+}
+
 function send(res, status, body) {
   res.writeHead(status, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' }).end(JSON.stringify(body));
 }
@@ -91,6 +107,7 @@ createServer(async (req, res) => {
     return res.writeHead(401, { 'WWW-Authenticate': 'Basic realm="Medipim Marketing"' }).end();
   }
   if (url.pathname.startsWith('/api/impact/')) return api(res, url);
+  if (url.pathname === '/api/crm/prospects') return crm(req, res);
   if (req.method !== 'GET' && req.method !== 'HEAD') return res.writeHead(405).end();
   file(res, url.pathname);
 }).listen(Number(process.env.PORT ?? 8787), () => console.log(`listening on ${process.env.PORT ?? 8787}`));

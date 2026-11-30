@@ -4,10 +4,11 @@ import { IndexedDbRepository, newId, parseDataset, toDataset, type Contents, typ
 import { moveItem, moveTodo, rollForward, todosFromTemplate, type ScheduledTodo } from './schedule';
 import { SEED_UPDATES, buildSeed } from './seed';
 import { HAS_PERIOD } from './meta';
-import type { Budget, BudgetLine, ContentPiece, ContentPillar, IsoDate, Item, MarketRevenue, Todo } from './types';
+import type { Budget, BudgetLine, ContentPiece, ContentPillar, IsoDate, Item, MarketRevenue, ProspectFilter, Todo } from './types';
 
 export type ItemDraft = Omit<Item, 'id' | 'createdAt' | 'updatedAt'> & { id?: string };
 export type ContentDraft = Omit<ContentPiece, 'id' | 'createdAt' | 'updatedAt'> & { id?: string };
+export type ProspectFilterDraft = Omit<ProspectFilter, 'id' | 'createdAt' | 'updatedAt'> & { id?: string };
 
 interface Store {
   ready: boolean;
@@ -31,6 +32,10 @@ interface Store {
   saveContent(draft: ContentDraft): Promise<ContentPiece>;
   /** Also unlinks the calendar items that shared it. */
   deleteContent(id: string): Promise<void>;
+  /** Saved selections of CRM prospects, by name. */
+  prospectFilters: ProspectFilter[];
+  saveProspectFilter(draft: ProspectFilterDraft): Promise<ProspectFilter>;
+  deleteProspectFilter(id: string): Promise<void>;
   saveItem(draft: ItemDraft, todos: Todo[], opts?: { applyTemplate?: boolean }): Promise<Item>;
   deleteItem(id: string): Promise<void>;
   toggleTodo(id: string): Promise<void>;
@@ -87,6 +92,7 @@ export function StoreProvider({ children, repository }: { children: ReactNode; r
   const [pillars, setPillars] = useState<ContentPillar[]>([]);
   const [content, setContent] = useState<ContentPiece[]>([]);
   const [revenues, setRevenues] = useState<MarketRevenue[]>([]);
+  const [prospectFilters, setProspectFilters] = useState<ProspectFilter[]>([]);
   const [today, setToday] = useState(todayIso);
 
   useEffect(() => {
@@ -119,10 +125,12 @@ export function StoreProvider({ children, repository }: { children: ReactNode; r
     setPillars(data.pillars);
     setContent(data.content);
     setRevenues(data.revenues);
+    setProspectFilters(data.prospectFilters);
   };
 
   const todos = useMemo(() => rawTodos.map((t) => rollForward(t, today)), [rawTodos, today]);
   const sortedPillars = useMemo(() => [...pillars].sort((a, b) => a.order - b.order), [pillars]);
+  const sortedProspectFilters = useMemo(() => [...prospectFilters].sort((a, b) => a.name.localeCompare(b.name)), [prospectFilters]);
   const itemsById = useMemo(() => new Map(items.map((i) => [i.id, i])), [items]);
 
   const upsertItems = useCallback(async (next: Item[]) => {
@@ -240,14 +248,27 @@ export function StoreProvider({ children, repository }: { children: ReactNode; r
         const now = new Date().toISOString();
         await upsertItems(items.filter((i) => i.contentId === id).map(({ contentId: _c, ...i }) => ({ ...i, updatedAt: now })));
       },
-      exportJson: () => JSON.stringify(toDataset({ items, todos: rawTodos, budgets, pillars, content, revenues }), null, 2),
+      prospectFilters: sortedProspectFilters,
+      async saveProspectFilter(draft) {
+        const now = new Date().toISOString();
+        const existing = draft.id ? prospectFilters.find((f) => f.id === draft.id) : undefined;
+        const filter: ProspectFilter = { ...draft, id: draft.id ?? newId(), createdAt: existing?.createdAt ?? now, updatedAt: now };
+        await repo.saveProspectFilters([filter]);
+        setProspectFilters((prev) => merge(prev, [filter]));
+        return filter;
+      },
+      async deleteProspectFilter(id) {
+        await repo.deleteProspectFilter(id);
+        setProspectFilters((prev) => prev.filter((f) => f.id !== id));
+      },
+      exportJson: () => JSON.stringify(toDataset({ items, todos: rawTodos, budgets, pillars, content, revenues, prospectFilters }), null, 2),
       async importJson(json) {
         const data = parseDataset(json);
         await repo.replaceAll(data);
         apply(data);
       },
     };
-  }, [ready, blocked, today, items, itemsById, todos, rawTodos, budgets, revenues, pillars, sortedPillars, content, repo, upsertItems, upsertTodos]);
+  }, [ready, blocked, today, items, itemsById, todos, rawTodos, budgets, revenues, pillars, sortedPillars, content, prospectFilters, sortedProspectFilters, repo, upsertItems, upsertTodos]);
 
   return <StoreContext.Provider value={store}>{children}</StoreContext.Provider>;
 }
