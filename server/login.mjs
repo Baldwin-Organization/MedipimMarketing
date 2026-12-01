@@ -97,14 +97,17 @@ export function loginPage({ lang = 'nl', error, name = '' } = {}) {
 <style>
   :root { --mp-brand-bg: #00779b; --mp-brand-bg-dark: #0a6a8a; --mp-brand-content-strong: #07566e; --mp-bg-base: #f1f4f6;
     --mp-bg-elevated: #fbfcfd; --mp-border-default: #d9e0e7; --mp-error-content: #881337; --mp-error-bg: #ffd8da;
-    --mp-content-primary: #0f1a2e; --mp-content-secondary: #3a4560; --mp-content-stay-light: #f3f3f5; }
+    --mp-content-primary: #0f1a2e; --mp-content-tertiary: #606b85; --mp-content-stay-light: #f3f3f5; }
   * { box-sizing: border-box; }
   body { margin: 0; min-height: 100vh; display: grid; place-items: center; padding: 24px; background: var(--mp-bg-base);
     color: var(--mp-content-primary); font: 16px/1.5 "Segoe UI", system-ui, -apple-system, sans-serif; }
   main { width: 100%; max-width: 380px; background: var(--mp-bg-elevated); border: 1px solid var(--mp-border-default);
     border-radius: 12px; padding: 32px; }
-  h1 { margin: 0 0 4px; font-size: 22px; color: var(--mp-brand-content-strong); }
-  p.sub { margin: 0 0 24px; color: var(--mp-content-secondary); font-size: 14px; }
+  .brand { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; margin-bottom: 28px; }
+  .brand img { display: block; height: 28px; width: auto; }
+  .brand span { margin-left: -0.06em; font-size: 22.9px; line-height: 1.2; font-weight: 500; font-variant-caps: all-small-caps;
+    color: var(--mp-content-tertiary); white-space: nowrap; }
+  h1 { margin: 0 0 4px; font-size: 20px; color: var(--mp-brand-content-strong); }
   label { display: block; font-size: 14px; font-weight: 600; margin: 16px 0 6px; }
   input[type=text], input[type=password] { width: 100%; font: inherit; padding: 10px 12px; border: 1px solid var(--mp-border-default);
     border-radius: 8px; background: var(--mp-bg-elevated); color: inherit; }
@@ -118,8 +121,8 @@ export function loginPage({ lang = 'nl', error, name = '' } = {}) {
 </head>
 <body>
 <main>
-  <h1>Medipim Marketing Machine</h1>
-  <p class="sub">${t.title}</p>
+  <div class="brand"><img src="/medipim-logo.svg" alt="Medipim" width="168" height="28"><span>Marketing Machine</span></div>
+  <h1>${t.title}</h1>
   ${error ? `<p class="error" role="alert">${t[error]}</p>` : ''}
   <form method="post" action="/login">
     <label for="name">${t.name}</label>
