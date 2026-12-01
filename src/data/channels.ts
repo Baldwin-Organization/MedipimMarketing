@@ -28,7 +28,7 @@ export const CHANNEL_MIX: MixChannel[] = [
   { id: 'linkedin', icon: 'forum', to: '/content', lines: ['linkedin'], targets: ['apotheken', 'merken', 'groothandels', 'softwarebouwers'] },
   { id: 'email', icon: 'mail', to: '/kalender', lines: ['email'], targets: ['apotheken', 'merken', 'groothandels'] },
   { id: 'vakmedia', icon: 'article', to: '/pr', lines: ['vakmedia'], targets: ['apotheken', 'merken'] },
-  { id: 'google', icon: 'ads_click', to: '/campagnes', lines: ['google'], targets: ['apotheken', 'merken'] },
+  { id: 'google', icon: 'ads_click', to: '/campagnes', lines: ['google'], targets: ['apotheken', 'merken', 'groothandels', 'softwarebouwers'] },
   { id: 'chatgpt', icon: 'smart_toy', to: '/campagnes', lines: ['chatgpt'], targets: ['apotheken', 'merken'] },
   { id: 'lidmaatschappen', icon: 'verified', to: '/budget', lines: ['lidmaatschappen'], targets: ['groothandels', 'softwarebouwers'] },
 ];
