@@ -566,10 +566,13 @@ export const nl = {
     anyValue: 'Kies een of meer waarden; zonder waarde geldt de voorwaarde niet.',
     reset: 'Alles wissen',
     fields: {
-      audience: 'Doelgroep', country: 'Land', market: 'Markt', priority: 'Prioriteit', segment: 'Segment',
+      audience: 'Doelgroep', profile: 'Soort organisatie', country: 'Land', market: 'Markt', priority: 'Prioriteit', segment: 'Segment',
       role: 'Rol', kind: 'Soort contact', emailCheck: 'E-mailcontrole', origin: 'Herkomst',
     },
     audiences: { gh: 'Groothandel', pr: 'Producent', sw: 'Apotheeksoftware' },
+    /** An organisation with a single audience; organisations with several join them with " + ". */
+    profileOnly: (audience: string) => `Enkel ${audience.toLocaleLowerCase('nl')}`,
+    profileMixed: (audiences: string[]) => audiences.map((a, i) => (i ? a.toLocaleLowerCase('nl') : a)).join(' + '),
     markets: { bestaand: 'Bestaande markt', nieuw: 'Nieuwe markt' } as Record<string, string>,
     kinds: { persoon: 'Persoon', 'persoonlijk adres': 'Persoonlijk adres zonder naam', functioneel: 'Functionele mailbox' } as Record<string, string>,
     origins: { werkboek: 'Werkboek', bizzy: 'Bizzy', handmatig: 'Handmatig nagekeken' } as Record<string, string>,
@@ -590,7 +593,7 @@ export const nl = {
     shown: (shown: string, total: string) => `${shown} van ${total} getoond`,
     columns: {
       email: 'E-mail', firstName: 'Voornaam', lastName: 'Achternaam', name: 'Naam', title: 'Functie', role: 'Rol',
-      organisation: 'Organisatie', entity: 'Juridische entiteit', audience: 'Doelgroep', segment: 'Segment', country: 'Land',
+      organisation: 'Organisatie', entity: 'Juridische entiteit', audience: 'Doelgroep', profile: 'Soort organisatie', segment: 'Segment', country: 'Land',
       priority: 'Prioriteit', kind: 'Soort contact', emailCheck: 'E-mailcontrole', website: 'Website', phone: 'Telefoon',
       linkedin: 'LinkedIn', crmId: 'CRM-ID',
     },

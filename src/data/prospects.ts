@@ -15,6 +15,11 @@ export interface Prospect {
   /** The legal entity named with the contact, when it differs from the concern. */
   entity: string | null;
   audience: CrmAudience;
+  /**
+   * What the organisation is across all its CRM records: the audiences joined with "+" in the order of
+   * `CRM_AUDIENCES`, e.g. "gh" for a pure wholesaler or "gh+pr" for a wholesaler that also manufactures.
+   */
+  profile: string;
   segment: string | null;
   /** A, B, C, "geen doelgroep" or none, as in the CRM. */
   priority: string | null;
@@ -54,7 +59,7 @@ export async function fetchProspects(): Promise<Source<ProspectsData>> {
   }
 }
 
-export const PROSPECT_FIELDS: ProspectField[] = ['audience', 'country', 'market', 'priority', 'segment', 'role', 'kind', 'emailCheck', 'origin'];
+export const PROSPECT_FIELDS: ProspectField[] = ['audience', 'profile', 'country', 'market', 'priority', 'segment', 'role', 'kind', 'emailCheck', 'origin'];
 
 /** A new filter starts on an audience to pick and without the addresses the CRM could not find on their source page. */
 export const newFilterConditions = (): ProspectCondition[] => [
@@ -137,7 +142,7 @@ export const byPriority = (a: Prospect, b: Prospect) =>
 
 /** Columns of the Excel export, in the order a newsletter tool reads them: the address first. */
 export const EXPORT_COLUMNS = [
-  'email', 'firstName', 'lastName', 'name', 'title', 'role', 'organisation', 'entity', 'audience', 'segment',
+  'email', 'firstName', 'lastName', 'name', 'title', 'role', 'organisation', 'entity', 'audience', 'profile', 'segment',
   'country', 'priority', 'kind', 'emailCheck', 'website', 'phone', 'linkedin', 'crmId',
 ] as const;
 export type ExportColumn = (typeof EXPORT_COLUMNS)[number];
@@ -145,7 +150,7 @@ export type ExportColumn = (typeof EXPORT_COLUMNS)[number];
 /** One row per unique address, priority A first, with labels from `label` for coded values. */
 export function exportRows(
   contacts: Prospect[],
-  label: { audience: (a: CrmAudience) => string; country: (c: string) => string; kind: (k: string) => string; emailCheck: (e: string) => string },
+  label: { audience: (a: CrmAudience) => string; country: (c: string) => string; kind: (k: string) => string; emailCheck: (e: string) => string; profile: (p: string) => string },
 ): Record<ExportColumn, string>[] {
   return uniqueByEmail(contacts)
     .sort(byPriority)
@@ -161,6 +166,7 @@ export function exportRows(
         organisation: p.organisation,
         entity: p.entity ?? '',
         audience: label.audience(p.audience),
+        profile: p.profile ? label.profile(p.profile) : '',
         segment: p.segment ?? '',
         country: p.country ? label.country(p.country) : '',
         priority: fieldValue(p, 'priority'),

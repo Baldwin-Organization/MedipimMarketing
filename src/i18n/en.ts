@@ -617,10 +617,12 @@ export const en: Dict = {
     anyValue: 'Pick one or more values; without a value the condition does not apply.',
     reset: 'Clear all',
     fields: {
-      audience: 'Audience', country: 'Country', market: 'Market', priority: 'Priority', segment: 'Segment',
+      audience: 'Audience', profile: 'Kind of organisation', country: 'Country', market: 'Market', priority: 'Priority', segment: 'Segment',
       role: 'Role', kind: 'Kind of contact', emailCheck: 'E-mail check', origin: 'Origin',
     },
     audiences: { gh: 'Wholesaler', pr: 'Manufacturer', sw: 'Pharmacy software' },
+    profileOnly: (audience: string) => `${audience} only`,
+    profileMixed: (audiences: string[]) => audiences.map((a, i) => (i ? a.toLocaleLowerCase('en') : a)).join(' + '),
     markets: { bestaand: 'Existing market', nieuw: 'New market' },
     kinds: { persoon: 'Person', 'persoonlijk adres': 'Personal address without a name', functioneel: 'Shared mailbox' },
     origins: { werkboek: 'Workbook', bizzy: 'Bizzy', handmatig: 'Checked by hand' },
@@ -649,7 +651,7 @@ export const en: Dict = {
     shown: (shown: string, total: string) => `${shown} of ${total} shown`,
     columns: {
       email: 'Email', firstName: 'First name', lastName: 'Last name', name: 'Name', title: 'Job title', role: 'Role',
-      organisation: 'Organisation', entity: 'Legal entity', audience: 'Audience', segment: 'Segment', country: 'Country',
+      organisation: 'Organisation', entity: 'Legal entity', audience: 'Audience', profile: 'Kind of organisation', segment: 'Segment', country: 'Country',
       priority: 'Priority', kind: 'Kind of contact', emailCheck: 'E-mail check', website: 'Website', phone: 'Phone',
       linkedin: 'LinkedIn', crmId: 'CRM ID',
     },

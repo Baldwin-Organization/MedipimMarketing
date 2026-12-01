@@ -2,15 +2,15 @@ import { describe, expect, it } from 'vitest';
 import { applyFilter, exportFileName, exportRows, fieldValue, splitName, uniqueByEmail, valueCounts, type Prospect } from './prospects';
 
 const prospect = (p: Partial<Prospect>): Prospect => ({
-  id: 'c1', concernId: 'GH-1', organisation: 'Phoenix', entity: null, audience: 'gh', segment: 'Binnenlandse groothandel met exportrecht',
+  id: 'c1', concernId: 'GH-1', organisation: 'Phoenix', entity: null, audience: 'gh', profile: 'gh', segment: 'Binnenlandse groothandel met exportrecht',
   priority: 'A', hq: 'DE', country: 'DE', website: null, name: null, title: null, role: null, kind: 'functioneel',
   email: 'info@phoenix.de', emailCheck: 'bevestigd op bronpagina', phone: null, linkedin: null, origin: 'werkboek', ...p,
 });
 
 const contacts = [
   prospect({ id: 'a', email: 'info@phoenix.de' }),
-  prospect({ id: 'b', organisation: 'Sanofi', audience: 'pr', country: 'FR', priority: 'B', name: 'Claire Dubois', kind: 'persoon', email: 'claire.dubois@sanofi.com' }),
-  prospect({ id: 'c', organisation: 'Pharmagest', audience: 'sw', country: 'FR', priority: 'geen doelgroep', email: 'contact@pharmagest.fr', emailCheck: 'niet gevonden op bronpagina' }),
+  prospect({ id: 'b', organisation: 'Sanofi', audience: 'pr', profile: 'gh+pr', country: 'FR', priority: 'B', name: 'Claire Dubois', kind: 'persoon', email: 'claire.dubois@sanofi.com' }),
+  prospect({ id: 'c', organisation: 'Pharmagest', audience: 'sw', profile: 'sw', country: 'FR', priority: 'geen doelgroep', email: 'contact@pharmagest.fr', emailCheck: 'niet gevonden op bronpagina' }),
   prospect({ id: 'd', organisation: 'Alliance Healthcare Česko', country: 'CZ', priority: null, email: 'obchod@alliance.cz' }),
 ];
 
@@ -28,6 +28,12 @@ describe('prospect filters', () => {
     expect(ids({ search: '', conditions: [{ field: 'country', values: ['FR', 'CZ'] }, { field: 'audience', values: ['gh'] }] })).toEqual(['d']);
     expect(ids({ search: '', conditions: [{ field: 'emailCheck', exclude: true, values: ['niet gevonden op bronpagina'] }] })).toEqual(['a', 'b', 'd']);
     expect(ids({ search: '', conditions: [{ field: 'priority', values: [''] }] })).toEqual(['c', 'd']);
+  });
+
+  it('tells pure wholesalers from organisations that also manufacture', () => {
+    const ids = (f: Parameters<typeof applyFilter>[1]) => applyFilter(contacts, f).map((p) => p.id);
+    expect(ids({ search: '', conditions: [{ field: 'profile', values: ['gh'] }] })).toEqual(['a', 'd']);
+    expect(ids({ search: '', conditions: [{ field: 'profile', exclude: true, values: ['gh'] }] })).toEqual(['b', 'c']);
   });
 
   it('ignores conditions without values', () => {
@@ -57,9 +63,9 @@ describe('export', () => {
   });
 
   it('writes labelled rows, priority A first, then by organisation ignoring punctuation', () => {
-    const rows = exportRows([...contacts, prospect({ organisation: '"Aurora" Pharma', priority: 'A', email: 'a@aurora.bg' })], { audience: (a) => a.toUpperCase(), country: (c) => `land ${c}`, kind: (k) => k, emailCheck: (e) => e });
+    const rows = exportRows([...contacts, prospect({ organisation: '"Aurora" Pharma', priority: 'A', email: 'a@aurora.bg' })], { audience: (a) => a.toUpperCase(), country: (c) => `land ${c}`, kind: (k) => k, emailCheck: (e) => e, profile: (p) => `profiel ${p}` });
     expect(rows.map((r) => r.organisation)).toEqual(['"Aurora" Pharma', 'Phoenix', 'Sanofi', 'Alliance Healthcare Česko', 'Pharmagest']);
-    expect(rows[2]).toMatchObject({ email: 'claire.dubois@sanofi.com', firstName: 'Claire', lastName: 'Dubois', audience: 'PR', country: 'land FR', priority: 'B', crmId: 'GH-1' });
+    expect(rows[2]).toMatchObject({ email: 'claire.dubois@sanofi.com', firstName: 'Claire', lastName: 'Dubois', audience: 'PR', profile: 'profiel gh+pr', country: 'land FR', priority: 'B', crmId: 'GH-1' });
   });
 
   it('names the file after the filter', () => {

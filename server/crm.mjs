@@ -35,7 +35,7 @@ export async function prospects() {
   if (cached && run && cached.run === run.id) return cached.data;
 
   const contactColumns = (alias) => sql.unsafe(CONTACT.map((c) => `${alias}.${c}`).join(', '));
-  const [source, manual] = await Promise.all([
+  const [source, manual, records] = await Promise.all([
     sql`
       select c.id, c.record_id, c.name_key, c.origin, ${contactColumns('c')},
         r.audience, r.segment, r.hq, coalesce(r.website, co.website) as website,
@@ -55,7 +55,13 @@ export async function prospects() {
       join concerns co on co.id = r.concern_id
       where r.audience in ${sql(AUDIENCES)}
     `,
+    sql`select distinct concern_id, audience from records where audience in ${sql(AUDIENCES)}`,
   ]);
+
+  // What the organisation is across all its records, e.g. "gh" for a pure wholesaler or "gh+pr" for one that also manufactures.
+  const audiences = new Map();
+  for (const r of records) audiences.set(r.concern_id, (audiences.get(r.concern_id) ?? new Set()).add(r.audience));
+  const profile = (id) => AUDIENCES.filter((a) => audiences.get(id)?.has(a)).join('+');
 
   // A contact checked by hand replaces the source contact with the same name on the same record, as in the CRM.
   const replaced = new Set(manual.filter((m) => m.name_key).map((m) => `${m.record_id}|${m.name_key}`));
@@ -72,6 +78,7 @@ export async function prospects() {
       organisation: c.concern,
       entity: c.entity ?? null,
       audience: c.audience,
+      profile: profile(c.concern_id),
       segment: c.segment ?? null,
       priority: c.priority ?? null,
       hq: c.hq ?? null,
