@@ -48,6 +48,7 @@ export const nl = {
     crashed: 'Deze pagina kon niet laden',
     crashedHint: 'Waarschijnlijk staat er net een nieuwe versie online. Herlaad de pagina; je gegevens blijven bewaard.',
     reload: 'Pagina herladen',
+    logout: 'Afmelden',
   },
 
   types: {

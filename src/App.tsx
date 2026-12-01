@@ -128,6 +128,11 @@ export function App() {
               options={LANGS.map((l) => ({ value: l, label: l.toUpperCase() }))}
             />
             <p className="mc-sidebar-note">{t.app.localNote}</p>
+            {import.meta.env.PROD && (
+              <Button variant="text" intent="secondary" size="small" startIcon="logout" onClick={() => window.location.assign('/logout')}>
+                {t.app.logout}
+              </Button>
+            )}
           </div>
         </aside>
         <main className="mc-main" aria-label={t.app.content}>
