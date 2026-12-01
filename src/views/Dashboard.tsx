@@ -30,8 +30,11 @@ export function Dashboard() {
     .sort((a, b) => a.date.localeCompare(b.date))
     .slice(0, 4);
 
-  const byDay = new Map<string, typeof upcoming>();
-  upcoming.forEach((i) => byDay.set(i.date, [...(byDay.get(i.date) ?? []), i]));
+  /** Late and today's to-dos have their own card; from tomorrow they show under their day. */
+  const upcomingTodos = store.todos
+    .filter((t) => !t.done && t.displayDate > today && t.displayDate <= horizon)
+    .sort((a, b) => a.displayDate.localeCompare(b.displayDate));
+  const days = [...new Set([...upcoming.map((i) => i.date), ...upcomingTodos.map((t) => t.displayDate)])].sort();
 
   return (
     <div className="mc-page">
@@ -51,18 +54,18 @@ export function Dashboard() {
       <div className="mc-dash-grid">
         <div className="mc-dash-col">
           <Card title={t.dashboard.upcoming} icon="schedule" className="mc-dash-upcoming" action={<Link className="mc-card-link" to="/kalender">{t.dashboard.toCalendar}</Link>}>
-            {byDay.size === 0 ? (
+            {days.length === 0 ? (
               <EmptyState icon="calendar_month" title={t.dashboard.nothingPlanned} />
             ) : (
               <ol className="mc-day-list">
-                {[...byDay.entries()].map(([day, list]) => (
+                {days.map((day) => (
                   <li key={day}>
                     <div className="mc-day-label">
                       <span className="mc-day-num">{fmt(day, 'd')}</span>
                       <span><span className="mc-day-name">{fmt(day, 'EEEE')}</span><span className="mc-muted">{relativeDay(day, today)}</span></span>
                     </div>
                     <ul className="mc-day-items">
-                      {list.map((i) => (
+                      {upcoming.filter((i) => i.date === day).map((i) => (
                         <li key={i.id}>
                           <button type="button" className="mc-row" onClick={() => openItem(i.id)}>
                             <TypeBadge type={i.type} />
@@ -74,6 +77,7 @@ export function Dashboard() {
                           </button>
                         </li>
                       ))}
+                      {upcomingTodos.filter((td) => td.displayDate === day).map((td) => <li key={td.id}><TodoEntry todo={td} /></li>)}
                     </ul>
                   </li>
                 ))}
