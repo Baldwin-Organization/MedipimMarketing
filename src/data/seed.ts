@@ -12,7 +12,7 @@ import { moveItem, scopeTodos } from './schedule';
 import { WEEKLY_CHANNEL, WEEKLY_FROM, scheduleWeekly } from './seed-weekly';
 import { PREP_FROM, PREVIOUS_OFFSETS, TODO_TEMPLATES } from './templates';
 import { itemOwnerFor, withOwner } from './team';
-import { ACTIONS_EN, EVENTS_EN, RELEVANCE_EN, TENTATIVE_EN, UX_LAUNCH_EN, VIA_DISTRIBUTOR_EN, VIA_MEDITECH_EN, VIA_MEDITECH_EN_BEFORE } from './seed-en';
+import { ACTIONS_EN, EVENTS_EN, NOT_GOING_EN, RELEVANCE_EN, TENTATIVE_EN, UX_LAUNCH_EN, VIA_DISTRIBUTOR_EN, VIA_MEDITECH_EN, VIA_MEDITECH_EN_BEFORE } from './seed-en';
 import type { Audience, Budget, ContentPiece, IsoDate, Item, ItemStatus, ItemType, ProductType, Todo, TodoPhase } from './types';
 
 interface SeedEvent {
@@ -282,8 +282,8 @@ export function addBudgetAndContent(data: Contents): Partial<Contents> {
   };
 }
 
-/** Records to save, plus ids of items to delete together with their to-dos. */
-export type SeedChanges = Partial<Contents> & { deleteItems?: string[] };
+/** Records to save, plus ids of items to delete together with their to-dos, and of single to-dos to delete. */
+export type SeedChanges = Partial<Contents> & { deleteItems?: string[]; deleteTodos?: string[] };
 
 /**
  * Events with the same title and start date that a doubled seed update added twice. The copy someone
@@ -346,6 +346,7 @@ export const SEED_UPDATES: { key: string; apply: (data: Contents) => SeedChanges
   { key: 'mc-seed-updates-38', apply: (data) => addPlacements(data, newId) },
   { key: 'mc-seed-updates-39', apply: (data) => splitRetargeting(data, newId) },
   { key: 'mc-seed-updates-40', apply: (data) => ({ items: buildSentMailings(newId, new Date().toISOString(), data.items) }) },
+  { key: 'mc-seed-updates-41', apply: eventsNotGoing },
 ];
 
 /** The agency's service fee for every year with a budget and no agency line yet, at its share of the other lines. */
@@ -494,6 +495,39 @@ export function droppedEvents(items: Item[]): string[] {
   return items
     .filter((i) => (i.type === 'event' && DROPPED_EVENTS.includes(i.title)) || (i.type !== 'event' && DROPPED_EVENTS.includes(i.campaign)))
     .map((i) => i.id);
+}
+
+/** Events Medipim decided not to attend; they stay in the calendar for reference. */
+const NOT_GOING = ['World Health Expo Dubai', 'Cann-Reg 2027', 'Global Cannabis Regulatory Summit', 'ICBC Berlin'];
+const NOT_GOING_NL = 'Beslissing: Medipim gaat niet.';
+const isNotGoing = (title: string) => NOT_GOING.some((t) => title.startsWith(t));
+
+/** Not attending: no planned amount, no partner note, back to an idea; what was already spent stays. */
+function notGoing(i: Item): Item {
+  return {
+    ...i,
+    participation: 'geen',
+    status: i.status === 'klaar' ? i.status : 'idee',
+    budgetPlanned: undefined,
+    description: `${withoutPartnerNotes(i.description)}\n\n${NOT_GOING_NL}`,
+    translations: { ...i.translations, en: { ...i.translations?.en, description: `${withoutPartnerNotes(i.translations?.en?.description)}\n\n${NOT_GOING_EN}`.trim() } },
+  };
+}
+
+/**
+ * The events Medipim does not attend, for data seeded before that decision: the event without its planned amount and
+ * open preparation, and the open posts and mails around it. Done work stays.
+ */
+export function eventsNotGoing(data: Pick<Contents, 'items' | 'todos'>): SeedChanges {
+  const now = new Date().toISOString();
+  const events = data.items.filter((i) => i.type === 'event' && isNotGoing(i.title) && !i.description.includes(NOT_GOING_NL));
+  const titles = new Set(events.map((e) => e.title));
+  const ids = new Set(events.map((e) => e.id));
+  return {
+    items: events.map((e) => ({ ...notGoing(e), updatedAt: now })),
+    deleteItems: data.items.filter((i) => i.type !== 'event' && titles.has(i.campaign) && i.status !== 'klaar').map((i) => i.id),
+    deleteTodos: data.todos.filter((t) => ids.has(t.itemId) && !t.done).map((t) => t.id),
+  };
 }
 
 /** The visitor estimate before Belgium counted as home and before published ticket prices. */
@@ -647,6 +681,7 @@ function eventItem(e: SeedEvent, id: string, now: string): Item {
     createdAt: now,
     updatedAt: now,
   };
+  if (isNotGoing(e.title)) return notGoing(item);
   if (VIA_MEDITECH.includes(e.title)) return viaMeditech(item);
   if (VIA_DISTRIBUTOR.includes(e.title)) return viaDistributor(item);
   return VISITING.includes(e.title) ? { ...item, budgetPlanned: eventEstimate(item) } : item;

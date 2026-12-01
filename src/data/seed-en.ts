@@ -84,4 +84,5 @@ export const RELEVANCE_EN = 'Relevance for Medipim';
 /** The note an earlier seed update wrote, when these events were still marked as not attended. */
 export const VIA_MEDITECH_EN_BEFORE = 'Decision: budget-neutral for Medipim, Meditech attends.';
 export const VIA_MEDITECH_EN = 'Decision: someone from Medipim attends together with Meditech, budget-neutral for Medipim.';
+export const NOT_GOING_EN = 'Decision: Medipim does not attend.';
 export const VIA_DISTRIBUTOR_EN = 'Decision: Medipim attends, our distributor in Australia pays the costs. Budget-neutral for Medipim.';

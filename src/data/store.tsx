@@ -63,6 +63,7 @@ async function seedAndUpdate(repo: Repository): Promise<Contents> {
     if (typeof localStorage === 'undefined' || localStorage.getItem(update.key)) continue;
     const changes = update.apply(data);
     for (const id of changes.deleteItems ?? []) await repo.deleteItem(id);
+    for (const id of changes.deleteTodos ?? []) await repo.deleteTodo(id);
     if (changes.items?.length) await repo.saveItems(changes.items);
     if (changes.todos?.length) await repo.saveTodos(changes.todos);
     if (changes.budgets?.length) await repo.saveBudgets(changes.budgets);
@@ -73,6 +74,10 @@ async function seedAndUpdate(repo: Repository): Promise<Contents> {
       const gone = new Set(changes.deleteItems);
       data.items = data.items.filter((i) => !gone.has(i.id));
       data.todos = data.todos.filter((t) => !gone.has(t.itemId));
+    }
+    if (changes.deleteTodos?.length) {
+      const gone = new Set(changes.deleteTodos);
+      data.todos = data.todos.filter((t) => !gone.has(t.id));
     }
     for (const key of ['items', 'todos', 'budgets', 'pillars', 'content', 'revenues'] as const) {
       data[key] = merge(data[key] as { id: string }[], (changes[key] ?? []) as { id: string }[]) as never;
