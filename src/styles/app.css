@@ -385,6 +385,7 @@ a.mc-chan-node:hover, .mc-chan-node:focus-visible { border-color: var(--mp-conte
 .mc-section-bar { display: flex; align-items: center; justify-content: space-between; }
 .mc-section-bar h2 { font-size: var(--mp-text-lg); line-height: var(--mp-text-lg-line); font-weight: var(--mp-font-weight-medium); }
 .mc-view-bar { display: flex; align-items: center; justify-content: space-between; gap: var(--mp-space-3); flex-wrap: wrap; }
+.mc-crashed { display: flex; flex-direction: column; align-items: center; gap: var(--mp-space-3); padding-block: var(--mp-space-8); }
 .mc-map { display: flex; flex-direction: column; gap: var(--mp-space-3); padding: var(--mp-space-4); background: var(--mp-surface-card-bg); border: var(--mp-border-width) solid var(--mp-border-weak); border-radius: var(--mp-shape-surface); }
 .mc-map-bar { display: flex; flex-wrap: wrap; gap: var(--mp-space-2); }
 .mc-map-canvas { display: block; width: 100%; height: auto; overflow: hidden; border-radius: var(--mp-shape-nav); background: var(--mp-bg-sunken); }

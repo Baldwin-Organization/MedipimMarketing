@@ -1,5 +1,6 @@
-import { useEffect, useRef, useState } from 'react';
-import { HashRouter, NavLink, Navigate, Route, Routes } from 'react-router-dom';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { HashRouter, NavLink, Navigate, Route, Routes, useLocation } from 'react-router-dom';
+import { ErrorBoundary } from './components/ErrorBoundary';
 import { MedipimLogo } from './components/logo';
 import { Button, Icon, Segmented } from './components/ui';
 import { useStore } from './data/store';
@@ -17,6 +18,11 @@ import { ImpactView } from './views/ImpactView';
 import { ItemDrawer } from './views/ItemDrawer';
 import { PrView } from './views/PrView';
 import { ProspectsView } from './views/ProspectsView';
+
+/** A fresh boundary per page, so navigating away from a page that failed clears the message. */
+function RouteBoundary({ children }: { children: ReactNode }) {
+  return <ErrorBoundary key={useLocation().pathname}>{children}</ErrorBoundary>;
+}
 
 /** Dashboard and the brand first, then the work that carries it, then the money and what it brings, then who we reach; `group` starts a new block. */
 const NAV: { to: string; key: keyof typeof t.app.nav; icon: IconName; group?: true }[] = [
@@ -126,6 +132,7 @@ export function App() {
         </aside>
         <main className="mc-main" aria-label={t.app.content}>
           {store.ready ? (
+            <RouteBoundary>
             <Routes>
               <Route path="/dashboard" element={<Dashboard />} />
               <Route path="/kalender" element={<CalendarView />} />
@@ -139,6 +146,7 @@ export function App() {
               <Route path="/prospects" element={<ProspectsView />} />
               <Route path="*" element={<Navigate to="/dashboard" replace />} />
             </Routes>
+            </RouteBoundary>
           ) : (
             <div className="mc-loading" aria-busy="true">
               {store.blocked && <p role="alert">{t.app.blocked}</p>}

@@ -45,6 +45,9 @@ export const nl = {
     localNote: 'Gegevens blijven lokaal in deze browser (IndexedDB).',
     blocked: 'De gegevens openen niet: waarschijnlijk gebruikt een ander tabblad nog een oudere versie van de marketingkalender. Sluit of herlaad de andere tabbladen; lukt dat niet, sluit de browser dan volledig af en open hem opnieuw.',
     exportFile: 'marketingkalender',
+    crashed: 'Deze pagina kon niet laden',
+    crashedHint: 'Waarschijnlijk staat er net een nieuwe versie online. Herlaad de pagina; je gegevens blijven bewaard.',
+    reload: 'Pagina herladen',
   },
 
   types: {
