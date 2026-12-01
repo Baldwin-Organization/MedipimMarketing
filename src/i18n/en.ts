@@ -44,6 +44,9 @@ export const en: Dict = {
     localNote: 'Data stays local in this browser (IndexedDB).',
     blocked: 'The data does not open: another tab is probably still running an older version of the marketing calendar. Close or reload the other tabs; if that does not help, quit the browser completely and open it again.',
     exportFile: 'marketing-calendar',
+    crashed: 'This page could not load',
+    crashedHint: 'A new version was probably just published. Reload the page; your data is kept.',
+    reload: 'Reload page',
   },
 
   types: {
