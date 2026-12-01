@@ -226,7 +226,8 @@ Het team: Nele, Maarten, Ioana en Kjell (`OWNERS` in `src/data/meta.ts`).
 
 ```
 server/
-  index.mjs          serveert dist/ achter basic auth, /api/impact/* en /api/crm/prospects
+  index.mjs          serveert dist/ achter de login, /api/impact/* en /api/crm/prospects
+  login.mjs          inlogpagina, sessiecookie en rem op foute pogingen
   crm.mjs            prospects uit de CRM-database (alleen lezen)
   google.mjs         Search Console, GA4 en Google Ads (via GA4) met een OAuth-client met leesrechten
   teamleader.mjs     deals uit Teamleader, met het roterende refresh token
@@ -269,9 +270,13 @@ railway link        # eenmalig: project medipim-marketingkalender, service web
 railway up
 ```
 
-De online versie vraagt een login (HTTP basic auth, in `server/index.mjs`). Gebruikersnaam
-en wachtwoord staan niet in de code maar in de Railway-variabelen `BASIC_AUTH_USER` en
-`BASIC_AUTH_HASH`. Het wachtwoord wijzigen:
+De online versie vraagt een login via een eigen inlogpagina (`/login`, in `server/login.mjs`),
+niet via het inlogvenster van de browser: dat weigerde in Edge na één foute of weggeklikte poging.
+Na het inloggen blijft een sessiecookie 30 dagen geldig; "Afmelden" in de zijbalk wist hem.
+Hoofdletters in de gebruikersnaam en spaties rond een geplakt wachtwoord tellen niet; na acht
+foute pogingen wacht dat adres een kwartier. Scripts kunnen nog altijd een basic-auth-header
+meesturen. Gebruikersnaam en wachtwoord staan niet in de code maar in de Railway-variabelen
+`BASIC_AUTH_USER` en `BASIC_AUTH_HASH`; een nieuw wachtwoord meldt iedereen af. Het wachtwoord wijzigen:
 
 ```bash
 node -e "console.log(require('bcryptjs').hashSync(process.argv[1], 10))" 'nieuw-wachtwoord' | railway variable set BASIC_AUTH_HASH --stdin

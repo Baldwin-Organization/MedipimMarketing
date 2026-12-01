@@ -1,5 +1,5 @@
 /**
- * Serves the built app behind basic auth and answers /api/impact/* from Search Console, Google Analytics and
+ * Serves the built app behind a login and answers /api/impact/* from Search Console, Google Analytics and
  * Teamleader, and /api/crm/prospects from the MediMapper CRM, so no key ever reaches the browser. Settings come
  * from the environment (on Railway) or .env.local.
  */
@@ -8,9 +8,9 @@ import { createServer } from 'node:http';
 import { dirname, extname, join, normalize, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { gzipSync } from 'node:zlib';
-import bcrypt from 'bcryptjs';
 import { prospects } from './crm.mjs';
 import { ads, analytics, searchConsole } from './google.mjs';
+import { attempts, checkCredentials, clearedCookie, loginLang, loginPage, loginRequired, readCookie, sessionCookie, sessionToken, validSession } from './login.mjs';
 import { teamleader } from './teamleader.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -32,15 +32,48 @@ if (process.env.RAILWAY_ENVIRONMENT && !(process.env.BASIC_AUTH_USER && process.
 
 /** Checked headers, so bcrypt runs once per login instead of on every request. */
 const accepted = new Set();
-async function authorized(header) {
-  const { BASIC_AUTH_USER: user, BASIC_AUTH_HASH: hash } = process.env;
-  if (!user || !hash) return true;
+async function authorized(req) {
+  if (!loginRequired(process.env)) return true;
+  if (validSession(readCookie(req.headers.cookie), process.env)) return true;
+  const header = req.headers.authorization;
   if (!header?.startsWith('Basic ')) return false;
   if (accepted.has(header)) return true;
   const [name, ...rest] = Buffer.from(header.slice(6), 'base64').toString().split(':');
-  const ok = name === user && await bcrypt.compare(rest.join(':'), hash);
+  const ok = await checkCredentials(name, rest.join(':'), process.env);
   if (ok) accepted.add(header);
   return ok;
+}
+
+const failures = attempts();
+const secure = (req) => req.headers['x-forwarded-proto'] === 'https';
+const clientIp = (req) => String(req.headers['x-forwarded-for'] ?? req.socket.remoteAddress ?? '').split(',')[0].trim();
+
+function html(res, status, body, headers = {}) {
+  res.writeHead(status, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'X-Frame-Options': 'DENY', ...headers }).end(body);
+}
+
+async function formBody(req) {
+  let body = '';
+  for await (const chunk of req) {
+    body += chunk;
+    if (body.length > 4096) break;
+  }
+  return new URLSearchParams(body);
+}
+
+async function login(req, res) {
+  const lang = loginLang(req.headers['accept-language']);
+  if (req.method !== 'POST') return html(res, 200, loginPage({ lang }));
+  const ip = clientIp(req);
+  if (failures.locked(ip)) return html(res, 429, loginPage({ lang, error: 'locked' }));
+  const form = await formBody(req);
+  if (await checkCredentials(form.get('name'), form.get('password'), process.env)) {
+    failures.reset(ip);
+    return res.writeHead(303, { Location: '/', 'Set-Cookie': sessionCookie(sessionToken(process.env), secure(req)), 'Cache-Control': 'no-store' }).end();
+  }
+  failures.fail(ip);
+  console.log(JSON.stringify({ route: '/login', failed: true }));
+  html(res, 401, loginPage({ lang, error: failures.locked(ip) ? 'locked' : 'wrong', name: form.get('name') ?? '' }));
 }
 
 const ISO = /^\d{4}-\d{2}-\d{2}$/;
@@ -103,8 +136,12 @@ function file(res, pathname) {
 createServer(async (req, res) => {
   const url = new URL(req.url, 'http://localhost');
   if (url.pathname === '/health') return res.writeHead(200).end();
-  if (!(await authorized(req.headers.authorization))) {
-    return res.writeHead(401, { 'WWW-Authenticate': 'Basic realm="Medipim Marketing"' }).end();
+  if (url.pathname === '/favicon.svg') return file(res, url.pathname);
+  if (url.pathname === '/login') return login(req, res);
+  if (url.pathname === '/logout') return res.writeHead(303, { Location: '/login', 'Set-Cookie': clearedCookie(secure(req)) }).end();
+  if (!(await authorized(req))) {
+    if (url.pathname.startsWith('/api/') || url.pathname.startsWith('/assets/')) return send(res, 401, { error: 'login_required' });
+    return res.writeHead(303, { Location: '/login', 'Cache-Control': 'no-store' }).end();
   }
   if (url.pathname.startsWith('/api/impact/')) return api(res, url);
   if (url.pathname === '/api/crm/prospects') return crm(req, res);

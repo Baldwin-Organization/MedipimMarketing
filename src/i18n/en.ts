@@ -47,6 +47,7 @@ export const en: Dict = {
     crashed: 'This page could not load',
     crashedHint: 'A new version was probably just published. Reload the page; your data is kept.',
     reload: 'Reload page',
+    logout: 'Log out',
   },
 
   types: {
