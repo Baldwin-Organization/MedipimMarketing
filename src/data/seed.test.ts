@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { EXHIBITOR_BUDGET, addBudgetAndContent, agencyBudgets, agencyWithinBudget, addEvents, addSeedTranslations, buildSeed, distributorPays, droppedEvents, duplicateEvents, exhibitorBudgets, markExhibitors, markVisitors, addRetargeting, estimateEventBudgets, markViaMeditech, meditechAttends, reestimateVisits, mailLanguages, offHolidays, productionWeeks, removeMedimapper, retargetingInAllMarkets, splitRetargeting, teamChanges, startMidDecember, visitVital } from './seed';
+import { EXHIBITOR_BUDGET, addBudgetAndContent, agencyBudgets, agencyWithinBudget, addEvents, addSeedTranslations, buildSeed, distributorPays, droppedEvents, duplicateEvents, eventsNotGoing, exhibitorBudgets, markExhibitors, markVisitors, addRetargeting, estimateEventBudgets, markViaMeditech, meditechAttends, reestimateVisits, mailLanguages, offHolidays, productionWeeks, removeMedimapper, retargetingInAllMarkets, splitRetargeting, teamChanges, startMidDecember, visitVital } from './seed';
 import { beforeWeekend, daysBetween, shiftIso } from './dates';
 import { PREVIOUS_OFFSETS } from './templates';
 import { HOLIDAYS } from './dates';
@@ -21,8 +21,14 @@ describe('event participation', () => {
     const exhibiting = events.filter((e) => e.participation === 'exposant');
     expect(exhibiting.map((e) => e.title).sort()).toEqual(['Expopharm', 'PharmagoraPlus', 'The Pharmacy Show']);
     expect(exhibiting.every((e) => e.status === 'gepland' && e.budgetPlanned === EXHIBITOR_BUDGET)).toBe(true);
-    expect(events.filter((e) => e.participation === 'bezoeker').map((e) => [e.title, e.status])).toEqual([['World Health Expo Dubai', 'gepland'], ['APP Conference and Trade Exhibition', 'gepland'], ['Vital Annual Conference', 'gepland'], ['GIRP PharmaConnect 2027', 'gepland'], ['Pharmacy Connect', 'gepland']]);
-    expect(events.filter((e) => !e.participation)).toHaveLength(events.length - 8);
+    expect(events.filter((e) => e.participation === 'bezoeker').map((e) => [e.title, e.status])).toEqual([['APP Conference and Trade Exhibition', 'gepland'], ['Vital Annual Conference', 'gepland'], ['GIRP PharmaConnect 2027', 'gepland'], ['Pharmacy Connect', 'gepland']]);
+    expect(events.filter((e) => e.participation === 'geen').map((e) => [e.title, e.status, e.budgetPlanned])).toEqual([
+      ['World Health Expo Dubai', 'idee', undefined],
+      ['Cann-Reg 2027', 'idee', undefined],
+      ['Global Cannabis Regulatory Summit', 'idee', undefined],
+      ['ICBC Berlin', 'idee', undefined],
+    ]);
+    expect(events.filter((e) => !e.participation)).toHaveLength(events.length - 11);
     expect(events.filter((e) => e.budgetPlanned)).toHaveLength(5);
   });
 
@@ -161,12 +167,12 @@ describe('content ideas from the team', () => {
 });
 
 describe('events in the Gulf region', () => {
-  it('seeds DUPHAT and CPHI Middle East undecided, WHX via Meditech, and adds them once to older data', () => {
+  it('seeds DUPHAT and CPHI Middle East undecided, WHX not attended, and adds them once to older data', () => {
     let n = 0;
     const { items } = buildSeed(() => `id${n++}`);
     const gulf = items.filter((i) => ['World Health Expo Dubai', 'DUPHAT 2027', 'CPHI Middle East'].includes(i.title));
     expect(gulf.map((i) => [i.title, i.countries, i.participation, i.status])).toEqual([
-      ['World Health Expo Dubai', ['AE'], 'bezoeker', 'gepland'],
+      ['World Health Expo Dubai', ['AE'], 'geen', 'idee'],
       ['DUPHAT 2027', ['AE'], undefined, 'idee'],
       ['CPHI Middle East', ['SA'], undefined, 'idee'],
     ]);
@@ -348,7 +354,6 @@ describe('event budgets from the decisions', () => {
     const { items } = buildSeed(() => `id${n++}`);
     const attended = items.filter((i) => i.type === 'event' && (i.participation === 'exposant' || i.participation === 'bezoeker'));
     expect(attended.map((i) => [i.title, i.budgetPlanned])).toEqual([
-      ['World Health Expo Dubai', 0],
       ['PharmagoraPlus', 20000],
       ['APP Conference and Trade Exhibition', 0],
       ['Vital Annual Conference', 13000],
@@ -432,12 +437,13 @@ describe('events Meditech attends', () => {
     let n = 0;
     const { items, todos } = buildSeed(() => `id${n++}`);
     const via = items.filter((i) => ['World Health Expo Dubai', 'Pharmacy Connect'].includes(i.title));
-    expect(via.map((i) => [i.participation, i.budgetPlanned, i.status])).toEqual([['bezoeker', 0, 'gepland'], ['bezoeker', 0, 'gepland']]);
-    expect(via.every((i) => i.description.toLowerCase().endsWith('budgetneutraal voor medipim.') && i.translations?.en?.description?.toLowerCase().endsWith('budget-neutral for medipim.'))).toBe(true);
-    expect(via.find((i) => i.title === 'Pharmacy Connect')!.description).toContain('distributeur in Australië');
-    expect(via.every((i) => !i.description.includes('Meditech') || i.title === 'World Health Expo Dubai')).toBe(true);
-    expect(via.every((i) => todos.some((t) => t.itemId === i.id))).toBe(true);
-    expect(estimateEventBudgets(via)).toEqual([]);
+    const pc = via.find((i) => i.title === 'Pharmacy Connect')!;
+    expect([pc.participation, pc.budgetPlanned, pc.status]).toEqual(['bezoeker', 0, 'gepland']);
+    expect(pc.description.toLowerCase().endsWith('budgetneutraal voor medipim.') && pc.translations?.en?.description?.toLowerCase().endsWith('budget-neutral for medipim.')).toBe(true);
+    expect(pc.description).toContain('distributeur in Australië');
+    expect(pc.description).not.toContain('Meditech');
+    expect(todos.some((t) => t.itemId === pc.id)).toBe(true);
+    expect(estimateEventBudgets([pc])).toEqual([]);
 
     const older = via.map(({ participation: _, budgetPlanned: _b, ...i }, k) => ({ ...i, status: 'idee' as const, ...(k === 1 && { participation: 'exposant' as const }) }));
     expect(markViaMeditech(older).map((i) => i.title)).toEqual(['World Health Expo Dubai']);
@@ -453,6 +459,7 @@ describe('events Meditech attends', () => {
         .map((i) => (ids.has(i.id) ? {
           ...i,
           participation: 'geen' as const,
+          budgetPlanned: 0,
           description: i.description.replace(/Beslissing: .*$/, 'Beslissing: budgetneutraal voor Medipim, Meditech gaat.'),
           translations: { en: { ...i.translations?.en, description: i.translations?.en?.description?.replace(/Decision: .*$/, 'Decision: budget-neutral for Medipim, Meditech attends.') } },
         } : i)),
@@ -466,6 +473,31 @@ describe('events Meditech attends', () => {
     expect(changes.items.filter((i) => i.type === 'social').map((i) => i.campaign).sort()).toEqual(['Pharmacy Connect', 'Pharmacy Connect', 'World Health Expo Dubai', 'World Health Expo Dubai']);
     expect(changes.todos.every((t) => t.dueDate >= '2026-11-30')).toBe(true);
     expect(meditechAttends({ items: [...before.items.filter((i) => !ids.has(i.id)), ...changes.items], todos: [...before.todos, ...changes.todos] }, () => 'x')).toEqual({ items: [], todos: [] });
+  });
+});
+
+describe('events Medipim does not attend', () => {
+  it('drops the planned amount, open preparation and open posts in older data, keeps done work, once', () => {
+    let n = 0;
+    const fresh = buildSeed(() => `id${n++}`);
+    const whx = fresh.items.find((i) => i.title === 'World Health Expo Dubai')!;
+    const cannReg = fresh.items.find((i) => i.title === 'Cann-Reg 2027')!;
+    const strip = (text = '') => text.replace(/\n\n(Beslissing|Decision): .*$/, '');
+    const visit = (i: Item, budgetPlanned: number): Item => ({ ...i, participation: 'bezoeker', status: 'gepland', budgetPlanned, description: strip(i.description), translations: { en: { ...i.translations?.en, description: strip(i.translations?.en?.description) } } });
+    const post = (id: string, status: Item['status']): Item => ({ ...whx, id, type: 'social', title: `Post ${id}`, campaign: whx.title, status, participation: undefined });
+    const prep = (id: string, done: boolean): Todo => ({ id, itemId: whx.id, title: 'Reis boeken', dueDate: '2026-12-01', done, offsetDays: -55 });
+    const items = fresh.items.map((i) => (i.id === whx.id ? visit(i, 0) : i.id === cannReg.id ? visit(i, 2500) : i));
+    const before = { items: [...items, post('open', 'gepland'), post('sent', 'klaar')], todos: [...fresh.todos, prep('t-open', false), prep('t-done', true)] };
+
+    const changes = eventsNotGoing(before);
+    expect(changes.items!.map((i) => [i.title, i.participation, i.status, i.budgetPlanned])).toEqual([
+      ['World Health Expo Dubai', 'geen', 'idee', undefined],
+      ['Cann-Reg 2027', 'geen', 'idee', undefined],
+    ]);
+    expect(changes.items!.every((i) => i.description.endsWith('Beslissing: Medipim gaat niet.') && !i.description.includes('Meditech') && i.translations?.en?.description?.endsWith('Decision: Medipim does not attend.'))).toBe(true);
+    expect(changes.deleteItems).toEqual(['open']);
+    expect(changes.deleteTodos).toEqual(['t-open']);
+    expect(eventsNotGoing({ items: fresh.items, todos: fresh.todos })).toEqual({ items: [], deleteItems: [], deleteTodos: [] });
   });
 });
 
