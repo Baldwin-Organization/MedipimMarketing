@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { EXHIBITOR_BUDGET, addBudgetAndContent, agencyBudgets, agencyWithinBudget, addEvents, addSeedTranslations, buildSeed, distributorPays, droppedEvents, duplicateEvents, eventsNotGoing, exhibitorBudgets, markExhibitors, markVisitors, addRetargeting, estimateEventBudgets, markViaMeditech, meditechAttends, reestimateVisits, mailLanguages, offHolidays, productionWeeks, removeMedimapper, retargetingInAllMarkets, splitRetargeting, teamChanges, startMidDecember, visitVital } from './seed';
+import { EXHIBITOR_BUDGET, addBudgetAndContent, agencyBudgets, agencyWithinBudget, addEvents, addVisits, addSeedTranslations, buildSeed, distributorPays, droppedEvents, duplicateEvents, eventsNotGoing, exhibitorBudgets, markExhibitors, markVisitors, addRetargeting, estimateEventBudgets, markViaMeditech, meditechAttends, reestimateVisits, mailLanguages, offHolidays, productionWeeks, removeMedimapper, retargetingInAllMarkets, splitRetargeting, teamChanges, startMidDecember, visitVital } from './seed';
 import { beforeWeekend, daysBetween, shiftIso } from './dates';
 import { PREVIOUS_OFFSETS } from './templates';
 import { HOLIDAYS } from './dates';
@@ -16,20 +16,20 @@ const seed = () => {
 };
 
 describe('event participation', () => {
-  it('marks the three exhibitor events with their budget, GIRP and Vital as visited and leaves the rest undecided', () => {
+  it('marks the three exhibitor events with their budget, GIRP, Vital and Infarma as visited and leaves the rest undecided', () => {
     const events = seed();
     const exhibiting = events.filter((e) => e.participation === 'exposant');
     expect(exhibiting.map((e) => e.title).sort()).toEqual(['Expopharm', 'PharmagoraPlus', 'The Pharmacy Show']);
     expect(exhibiting.every((e) => e.status === 'gepland' && e.budgetPlanned === EXHIBITOR_BUDGET)).toBe(true);
-    expect(events.filter((e) => e.participation === 'bezoeker').map((e) => [e.title, e.status])).toEqual([['APP Conference and Trade Exhibition', 'gepland'], ['Vital Annual Conference', 'gepland'], ['GIRP PharmaConnect 2027', 'gepland'], ['Pharmacy Connect', 'gepland']]);
+    expect(events.filter((e) => e.participation === 'bezoeker').map((e) => [e.title, e.status])).toEqual([['Infarma', 'gepland'], ['APP Conference and Trade Exhibition', 'gepland'], ['Vital Annual Conference', 'gepland'], ['GIRP PharmaConnect 2027', 'gepland'], ['Pharmacy Connect', 'gepland']]);
     expect(events.filter((e) => e.participation === 'geen').map((e) => [e.title, e.status, e.budgetPlanned])).toEqual([
       ['World Health Expo Dubai', 'idee', undefined],
       ['Cann-Reg 2027', 'idee', undefined],
       ['Global Cannabis Regulatory Summit', 'idee', undefined],
       ['ICBC Berlin', 'idee', undefined],
     ]);
-    expect(events.filter((e) => !e.participation)).toHaveLength(events.length - 11);
-    expect(events.filter((e) => e.budgetPlanned)).toHaveLength(5);
+    expect(events.filter((e) => !e.participation)).toHaveLength(events.length - 12);
+    expect(events.filter((e) => e.budgetPlanned)).toHaveLength(6);
   });
 
   it('updates existing data that predates the decision, once', () => {
@@ -355,6 +355,7 @@ describe('event budgets from the decisions', () => {
     const attended = items.filter((i) => i.type === 'event' && (i.participation === 'exposant' || i.participation === 'bezoeker'));
     expect(attended.map((i) => [i.title, i.budgetPlanned])).toEqual([
       ['PharmagoraPlus', 20000],
+      ['Infarma', 3000],
       ['APP Conference and Trade Exhibition', 0],
       ['Vital Annual Conference', 13000],
       ['GIRP PharmaConnect 2027', 4000],
@@ -588,6 +589,35 @@ describe('Vital Annual Conference', () => {
 
     const skipped = { ...older, participation: 'geen' as const, endDate: '2027-05-03' };
     expect(visitVital({ items: [...others, skipped], todos }, () => 'x')).toEqual({ items: [], todos: [] });
+  });
+});
+
+describe('Infarma', () => {
+  it('is a visit with its estimate, posts and preparation in the seed', () => {
+    let n = 0;
+    const { items, todos } = buildSeed(() => `id${n++}`);
+    const infarma = items.find((i) => i.title === 'Infarma')!;
+    expect(infarma).toMatchObject({ participation: 'bezoeker', status: 'gepland', budgetPlanned: 3000 });
+    expect(todos.some((t) => t.itemId === infarma.id)).toBe(true);
+    expect(items.some((i) => i.type === 'social' && i.campaign === 'Infarma')).toBe(true);
+  });
+
+  it('becomes a visit in older data once, unless someone decided otherwise', () => {
+    let n = 0;
+    const data = buildSeed(() => `id${n++}`);
+    const seeded = data.items.find((i) => i.title === 'Infarma')!;
+    const older: Item = { ...seeded, participation: undefined, status: 'idee', budgetPlanned: undefined };
+    const others = data.items.filter((i) => i.id !== seeded.id && i.campaign !== 'Infarma');
+    const todos = data.todos.filter((t) => t.itemId !== seeded.id && !data.items.some((i) => i.id === t.itemId && i.campaign === 'Infarma'));
+
+    let m = 0;
+    const changes = addVisits({ items: [...others, older], todos }, () => `m${m++}`, ['Infarma']);
+    expect(changes.items.find((i) => i.id === seeded.id)).toMatchObject({ participation: 'bezoeker', status: 'gepland', budgetPlanned: 3000 });
+    expect(changes.todos.some((t) => t.itemId === seeded.id)).toBe(true);
+    expect(addVisits({ items: [...others, ...changes.items], todos: [...todos, ...changes.todos] }, () => 'x', ['Infarma'])).toEqual({ items: [], todos: [] });
+
+    const campaign = { ...older, participation: 'campagne' as const };
+    expect(addVisits({ items: [...others, campaign], todos }, () => 'x', ['Infarma'])).toEqual({ items: [], todos: [] });
   });
 });
 

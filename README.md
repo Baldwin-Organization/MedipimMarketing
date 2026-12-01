@@ -161,8 +161,8 @@ npm run dev        # http://localhost:5173
 Bij de eerste start vult de app zichzelf met de eventkalender 2027: 56 internationale
 beurzen en congressen (november 2026 tot november 2027, plus CPHI Frankfurt), als idee,
 zonder eigenaar en zonder to do's. Bij PharmagoraPlus, Expopharm en The Pharmacy Show
-(Birmingham) staat Medipim als exposant, bij GIRP PharmaConnect (Sofia) en Vital Annual
-Conference (Québec City) als bezoeker, en bij APP (Gold Coast) en Pharmacy Connect
+(Birmingham) staat Medipim als exposant, bij GIRP PharmaConnect (Sofia), Infarma (Barcelona) en
+Vital Annual Conference (Québec City) als bezoeker, en bij APP (Gold Coast) en Pharmacy Connect
 budgetneutraal als bezoeker (status gepland). World Health Expo Dubai, Cann-Reg 2027, de Global
 Cannabis Regulatory Summit en ICBC Berlin staan op "we gaan niet"; de andere events zijn nog te
 beslissen. Een browser met oudere startinhoud krijgt die markeringen en de Engelse vertalingen eenmalig bij het opstarten (`SEED_UPDATES` in

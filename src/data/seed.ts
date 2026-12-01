@@ -129,7 +129,7 @@ export const EXHIBITOR_BUDGET = 20000;
 /** Marked as exhibitor before the stands were narrowed down to `EXHIBITING`. */
 const NO_LONGER_EXHIBITING = ['APP Conference and Trade Exhibition', 'GIRP PharmaConnect 2027'];
 /** Conferences Medipim attends without a stand; they fall under the visitor budget line. */
-const VISITING = ['GIRP PharmaConnect 2027', 'Vital Annual Conference'];
+const VISITING = ['GIRP PharmaConnect 2027', 'Vital Annual Conference', 'Infarma'];
 /** Someone from Medipim attends together with partner Meditech, at no cost to Medipim. */
 const VIA_MEDITECH = ['World Health Expo Dubai'];
 /** Events the earlier Meditech updates handled; Pharmacy Connect went to the distributor afterwards. */
@@ -347,6 +347,7 @@ export const SEED_UPDATES: { key: string; apply: (data: Contents) => SeedChanges
   { key: 'mc-seed-updates-39', apply: (data) => splitRetargeting(data, newId) },
   { key: 'mc-seed-updates-40', apply: (data) => ({ items: buildSentMailings(newId, new Date().toISOString(), data.items) }) },
   { key: 'mc-seed-updates-41', apply: eventsNotGoing },
+  { key: 'mc-seed-updates-42', apply: (data) => addVisits(data, newId, ['Infarma']) },
 ];
 
 /** The agency's service fee for every year with a budget and no agency line yet, at its share of the other lines. */
@@ -483,6 +484,22 @@ export function visitVital(data: Pick<Contents, 'items' | 'todos'>, makeId: () =
         translations: { ...i.translations, en: { ...i.translations?.en, description: i.translations?.en?.description?.replace(VITAL_BEFORE[1], en.description) } },
         updatedAt: now,
       };
+    });
+  const plan = planEvents({ items: [...events, ...data.items.filter((i) => i.type !== 'event')], todos: data.todos }, makeId);
+  return { items: [...events, ...plan.items], todos: plan.todos };
+}
+
+/**
+ * Visits chosen after the first seed, for older data: the visit with its estimate, posts and preparation.
+ * An event someone already decided on stays as it is.
+ */
+export function addVisits(data: Pick<Contents, 'items' | 'todos'>, makeId: () => string, titles: string[]): Pick<Contents, 'items' | 'todos'> {
+  const now = new Date().toISOString();
+  const events = data.items
+    .filter((i) => i.type === 'event' && titles.includes(i.title) && !i.participation)
+    .map((i): Item => {
+      const visit = { ...i, participation: 'bezoeker' as const, status: i.status === 'idee' ? 'gepland' as const : i.status };
+      return { ...visit, budgetPlanned: i.budgetPlanned == null && i.budgetActual == null ? eventEstimate(visit) : i.budgetPlanned, updatedAt: now };
     });
   const plan = planEvents({ items: [...events, ...data.items.filter((i) => i.type !== 'event')], todos: data.todos }, makeId);
   return { items: [...events, ...plan.items], todos: plan.todos };
