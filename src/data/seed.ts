@@ -7,6 +7,7 @@ import { eventLanguages, eventTodoDay, planEvents, visitorPostTexts } from './se
 import { addOutbound, buildOutbound, outboundProduction, outboundWaveDates } from './seed-outbound';
 import { AGENCY_SHARE, BUDGET_2027_AGENCY_ON_TOP, SEED_BUDGETS, SEED_PILLARS, UX_LAUNCH_CONTENT_ID, academyLanguages, academyUpdate, buildSeedContent, contentIdeasUpdate, decemberFillUpdate, weeklyFillUpdate } from './seed-content';
 import { addPlacements, buildPlacements } from './seed-media';
+import { buildSentMailings } from './seed-sent';
 import { moveItem, scopeTodos } from './schedule';
 import { WEEKLY_CHANNEL, WEEKLY_FROM, scheduleWeekly } from './seed-weekly';
 import { PREP_FROM, PREVIOUS_OFFSETS, TODO_TEMPLATES } from './templates';
@@ -344,6 +345,7 @@ export const SEED_UPDATES: { key: string; apply: (data: Contents) => SeedChanges
   { key: 'mc-seed-updates-37', apply: outboundWaveDates },
   { key: 'mc-seed-updates-38', apply: (data) => addPlacements(data, newId) },
   { key: 'mc-seed-updates-39', apply: (data) => splitRetargeting(data, newId) },
+  { key: 'mc-seed-updates-40', apply: (data) => ({ items: buildSentMailings(newId, new Date().toISOString(), data.items) }) },
 ];
 
 /** The agency's service fee for every year with a budget and no agency line yet, at its share of the other lines. */
@@ -685,7 +687,7 @@ export function buildSeed(makeId: () => string): Contents {
   const events = planEvents({ items, todos }, makeId);
   const outbound = buildOutbound(makeId, now);
   const placements = buildPlacements(makeId, now);
-  const planned = [...items, ...retargeting.items, ...events.items, ...outbound.items, ...placements.items];
+  const planned = [...items, ...retargeting.items, ...events.items, ...outbound.items, ...placements.items, ...buildSentMailings(makeId, now)];
   const content = buildSeedContent(now);
   const weekly = scheduleWeekly({ items: planned, content, pillars: SEED_PILLARS }, makeId);
   const team = assignTeam({ items: mergeById(planned, weekly.items), todos: [...todos, ...retargeting.todos, ...events.todos, ...outbound.todos, ...placements.todos, ...weekly.todos] });

@@ -8,6 +8,7 @@ import { outboundWaveDates } from './seed-outbound';
 import { moveItem } from './schedule';
 import type { Budget, Item, Todo } from './types';
 import { contentIdeasUpdate, weeklyFillUpdate } from './seed-content';
+import { SENT_MAILINGS } from './seed-sent';
 
 const seed = () => {
   let n = 0;
@@ -304,9 +305,12 @@ describe('Medipim only', () => {
 describe('start in the week of 14 December 2026', () => {
   const build = () => { let n = 0; return buildSeed(() => `id${n++}`); };
 
-  it('plans nothing before 14 December but the announcement that went out, and no to-do before the first production week', () => {
+  it('plans nothing before 14 December but the announcement and the mailings that went out, and no to-do before the first production week', () => {
     const data = build();
-    expect(data.items.filter((i) => i.date < '2026-12-14').map((i) => [i.title, i.date, i.status])).toEqual([['Aankondiging nieuwe UX Belgisch platform', '2026-11-23', 'klaar']]);
+    const sent = new Set(SENT_MAILINGS.map((m) => m.nl.title));
+    const early = data.items.filter((i) => i.date < '2026-12-14');
+    expect(early.filter((i) => !sent.has(i.title)).map((i) => [i.title, i.date, i.status])).toEqual([['Aankondiging nieuwe UX Belgisch platform', '2026-11-23', 'klaar']]);
+    expect(early.filter((i) => sent.has(i.title)).every((i) => i.status === 'klaar' && !data.todos.some((t) => t.itemId === i.id))).toBe(true);
     expect(data.todos.every((t) => t.dueDate >= '2026-11-30')).toBe(true);
     expect(data.content.filter((p) => ['content-ux-tour', 'content-new-ux-highlights', 'content-new-ux-question'].includes(p.id)).every((p) => !p.month)).toBe(true);
   });
