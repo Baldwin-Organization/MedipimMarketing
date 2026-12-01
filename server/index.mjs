@@ -136,7 +136,7 @@ function file(res, pathname) {
 createServer(async (req, res) => {
   const url = new URL(req.url, 'http://localhost');
   if (url.pathname === '/health') return res.writeHead(200).end();
-  if (url.pathname === '/favicon.svg') return file(res, url.pathname);
+  if (url.pathname === '/favicon.svg' || url.pathname === '/medipim-logo.svg') return file(res, url.pathname);
   if (url.pathname === '/login') return login(req, res);
   if (url.pathname === '/logout') return res.writeHead(303, { Location: '/login', 'Set-Cookie': clearedCookie(secure(req)) }).end();
   if (!(await authorized(req))) {
