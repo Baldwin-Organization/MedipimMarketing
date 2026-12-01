@@ -343,6 +343,7 @@ export const SEED_UPDATES: { key: string; apply: (data: Contents) => SeedChanges
   { key: 'mc-seed-updates-36', apply: (data) => ({ todos: offHolidays(data) }) },
   { key: 'mc-seed-updates-37', apply: outboundWaveDates },
   { key: 'mc-seed-updates-38', apply: (data) => addPlacements(data, newId) },
+  { key: 'mc-seed-updates-39', apply: (data) => splitRetargeting(data, newId) },
 ];
 
 /** The agency's service fee for every year with a budget and no agency line yet, at its share of the other lines. */
@@ -406,7 +407,7 @@ const PREVIOUS_DUE: Record<string, Record<string, IsoDate>> = {
 /** The new date and phase of a to-do in production weeks, or undefined when it stays as it is. */
 function inProductionWeeks(t: Todo, item: Item): Pick<Todo, 'dueDate' | 'phase'> | undefined {
   const open = !t.done && !t.jira;
-  const seeded = [...ACTIONS, { title: RETARGETING_TITLE, todos: RETARGETING_TODOS }, { title: RETARGETING_TITLE_BEFORE, todos: RETARGETING_TODOS }]
+  const seeded = [...ACTIONS, ...[RETARGETING_TITLE, RETARGETING_TITLE_BEFORE, RETARGETING_SETUP_TEXT.title].map((title) => ({ title, todos: RETARGETING_TODOS }))]
     .find((a) => a.title === item.title)?.todos?.find((s) => s.title === t.title || s.title === RETARGETING_TODOS_BEFORE[t.title]);
   if (seeded) {
     const dueDate = open && PREVIOUS_DUE[item.title]?.[t.title] === t.dueDate ? seeded.dueDate : t.dueDate;
@@ -684,7 +685,7 @@ export function buildSeed(makeId: () => string): Contents {
   const events = planEvents({ items, todos }, makeId);
   const outbound = buildOutbound(makeId, now);
   const placements = buildPlacements(makeId, now);
-  const planned = [...items, retargeting.item, ...events.items, ...outbound.items, ...placements.items];
+  const planned = [...items, ...retargeting.items, ...events.items, ...outbound.items, ...placements.items];
   const content = buildSeedContent(now);
   const weekly = scheduleWeekly({ items: planned, content, pillars: SEED_PILLARS }, makeId);
   const team = assignTeam({ items: mergeById(planned, weekly.items), todos: [...todos, ...retargeting.todos, ...events.todos, ...outbound.todos, ...placements.todos, ...weekly.todos] });
@@ -709,6 +710,7 @@ const RETARGETING_TODOS: { title: string; en: string; dueDate: IsoDate; phase?: 
 
 /** The whole Google Ads line of 2027: retargeting is the only Google campaign. */
 const RETARGETING_BUDGET = 16470;
+const RETARGETING_YEAR_START: IsoDate = '2027-01-01';
 const RETARGETING_TEXT = {
   title: RETARGETING_TITLE,
   description: 'Doorlopende Google Ads-campagne die iedereen die de Medipim-website bezocht opnieuw bereikt in de negen markten: België, Frankrijk, Duitsland, het Verenigd Koninkrijk, Luxemburg, Oostenrijk, Spanje, de Verenigde Staten en Australië. Per markt een eigen remarketingdoelgroep en advertenties in de taal van dat land. Het is de enige Google-campagne en krijgt het volledige Google-budget. De campagne loopt permanent: de einddatum is het einde van budgetjaar 2027 en schuift elk jaar mee op.',
@@ -722,44 +724,108 @@ const RETARGETING_TEXT = {
   },
 };
 
-/** The always-on Google retargeting campaign; the end date is the last budget year and moves along each year. */
-function buildRetargeting(makeId: () => string, now: string): { item: Item; todos: Todo[] } {
-  const id = makeId();
-  return {
-    item: {
-      id,
-      type: 'campaign',
-      ...RETARGETING_TEXT,
-      channel: 'Google Ads',
-      date: RETARGETING_START,
-      endDate: '2027-12-31',
-      status: 'gepland',
-      budgetPlanned: RETARGETING_BUDGET,
-      owner: '',
-      campaign: '',
-      audiences: ALL_AUDIENCES,
-      productTypes: ALL_PRODUCTS,
-      createdAt: now,
-      updatedAt: now,
+/** The two weeks of December 2026: set-up and a small spend before the 2027 budget starts. */
+const RETARGETING_SETUP_BUDGET = 600;
+const RETARGETING_SETUP_TEXT = {
+  title: 'Google retargeting websitebezoekers – opstart december 2026',
+  description: 'Opstart van de Google-retargeting in de negen markten: tag en toestemming nakijken, een remarketingdoelgroep per markt, advertenties per taal en live op 17 december. De lijsten zijn dan nog klein, dus december kost weinig. Vanaf 1 januari loopt de campagne verder op het Google-budget van 2027.',
+  translations: {
+    en: {
+      title: 'Google retargeting of website visitors – set-up December 2026',
+      description: 'Set-up of the Google retargeting in the nine markets: check the tag and consent, a remarketing audience per market, ads per language and live on 17 December. The audiences are still small then, so December costs little. From 1 January the campaign continues on the 2027 Google budget.',
     },
-    todos: RETARGETING_TODOS.map((t) => ({
-      id: makeId(),
-      itemId: id,
-      title: t.title,
-      dueDate: t.dueDate,
-      done: false,
-      offsetDays: daysBetween(RETARGETING_START, t.dueDate),
-      ...(t.phase && { phase: t.phase }),
-      translations: { en: { title: t.en } },
-    })),
+  },
+};
+const RETARGETING_REVIEW = { title: 'Tussentijdse evaluatie en bijsturen', en: 'Interim review and adjustments', dueDate: '2027-01-15' };
+
+const retargetingItem = (id: string, now: string): Item => ({
+  id,
+  type: 'campaign',
+  ...RETARGETING_TEXT,
+  channel: 'Google Ads',
+  date: RETARGETING_YEAR_START,
+  endDate: '2027-12-31',
+  status: 'gepland',
+  budgetPlanned: RETARGETING_BUDGET,
+  owner: '',
+  campaign: '',
+  audiences: ALL_AUDIENCES,
+  productTypes: ALL_PRODUCTS,
+  createdAt: now,
+  updatedAt: now,
+});
+
+const reviewTodo = (itemId: string, id: string): Todo => ({
+  id,
+  itemId,
+  title: RETARGETING_REVIEW.title,
+  dueDate: RETARGETING_REVIEW.dueDate,
+  done: false,
+  offsetDays: daysBetween(RETARGETING_YEAR_START, RETARGETING_REVIEW.dueDate),
+  translations: { en: { title: RETARGETING_REVIEW.en } },
+});
+
+/**
+ * The always-on Google retargeting: a set-up item for December 2026 with the set-up to-dos, and the campaign for budget
+ * year 2027 with the whole Google budget, so its costs count in 2027. The end date moves along each year.
+ */
+function buildRetargeting(makeId: () => string, now: string): { items: Item[]; todos: Todo[] } {
+  const setupId = makeId();
+  const campaign = retargetingItem(makeId(), now);
+  const setup: Item = {
+    ...campaign,
+    id: setupId,
+    ...RETARGETING_SETUP_TEXT,
+    date: RETARGETING_START,
+    endDate: '2026-12-31',
+    budgetPlanned: RETARGETING_SETUP_BUDGET,
+  };
+  return {
+    items: [setup, campaign],
+    todos: [
+      ...RETARGETING_TODOS.map((t) => ({
+        id: makeId(),
+        itemId: setupId,
+        title: t.title,
+        dueDate: t.dueDate,
+        done: false,
+        offsetDays: daysBetween(RETARGETING_START, t.dueDate),
+        ...(t.phase && { phase: t.phase }),
+        translations: { en: { title: t.en } },
+      })),
+      reviewTodo(campaign.id, makeId()),
+    ],
   };
 }
 
-/** The retargeting campaign, for data seeded before it existed; skipped when a campaign with that title is already there. */
+/** The retargeting campaign, for data seeded before it existed; skipped when a Google retargeting campaign is already there. */
 export function addRetargeting(data: Contents): Partial<Contents> {
-  if (data.items.some((i) => i.type === 'campaign' && [RETARGETING_TITLE, RETARGETING_TITLE_BEFORE].includes(i.title))) return {};
-  const { item, todos } = buildRetargeting(newId, new Date().toISOString());
-  return { items: [item], todos };
+  const titles = [RETARGETING_TITLE, RETARGETING_TITLE_BEFORE, RETARGETING_SETUP_TEXT.title];
+  if (data.items.some((i) => i.type === 'campaign' && titles.includes(i.title))) return {};
+  return buildRetargeting(newId, new Date().toISOString());
+}
+
+/**
+ * Splits the retargeting campaign that starts on 17 December 2026 with the whole 2027 budget into the December set-up,
+ * which keeps the set-up to-dos, and the 2027 campaign, so the budget counts in 2027. A campaign someone moved or
+ * gave another amount stays as it is.
+ */
+export function splitRetargeting(data: Pick<Contents, 'items'>, makeId: () => string): Pick<Contents, 'items' | 'todos'> {
+  const now = new Date().toISOString();
+  const before = data.items.filter((i) => i.type === 'campaign' && i.title === RETARGETING_TITLE && i.date === RETARGETING_START && i.budgetPlanned === RETARGETING_BUDGET);
+  const items = before.flatMap((i): Item[] => [
+    {
+      ...i,
+      ...RETARGETING_SETUP_TEXT,
+      translations: { ...i.translations, en: { ...i.translations?.en, ...RETARGETING_SETUP_TEXT.translations.en } },
+      endDate: '2026-12-31',
+      budgetPlanned: RETARGETING_SETUP_BUDGET,
+      updatedAt: now,
+    },
+    { ...retargetingItem(makeId(), now), owner: i.owner, countries: i.countries, languages: i.languages },
+  ]);
+  const todos = items.filter((i) => i.title === RETARGETING_TITLE).map((i) => withOwner(reviewTodo(i.id, makeId()), i));
+  return { items, todos };
 }
 
 /**
