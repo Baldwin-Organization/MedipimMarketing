@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { DimensionFields } from '../components/dimensions';
 import { Button, Checkbox, Drawer, Field, Icon, JiraBadge, LateBadge, Segmented } from '../components/ui';
 import { fmt, shiftIso } from '../data/dates';
-import { autoBudgetLine, euro as formatEuro, eventEstimate, withParticipation } from '../data/budget';
+import { autoBudgetLine, defaultBudget, euro as formatEuro, eventEstimate, withParticipation } from '../data/budget';
 import { countryName, languageName, todoLabel } from '../data/dimensions';
 import { BUDGET_LINES, CHANNELS, HAS_PERIOD, ITEM_TYPES, OWNERS, STATUSES, TYPE_META } from '../data/meta';
 import { newId } from '../data/repository';
@@ -44,7 +44,7 @@ export function ItemDrawer() {
       setApplyTemplate(false);
     } else {
       const base = { ...blank(store.today), ...editing.defaults };
-      setDraft({ ...base, channel: editing.defaults?.channel ?? CHANNELS[base.type][0] });
+      setDraft({ ...base, channel: editing.defaults?.channel ?? CHANNELS[base.type][0], budgetPlanned: base.budgetPlanned ?? defaultBudget(base.type) });
       setTodos([]);
       setApplyTemplate(true);
     }
@@ -53,7 +53,10 @@ export function ItemDrawer() {
   }, [editing]);
 
   const set = <K extends keyof ItemDraft>(key: K, value: ItemDraft[K]) => setDraft((d) => ({ ...d, [key]: value }));
-  const setType = (type: ItemType) => setDraft((d) => ({ ...d, type, channel: CHANNELS[type][0], endDate: HAS_PERIOD.includes(type) ? d.endDate ?? d.date : undefined, participation: type === 'event' ? d.participation : undefined }));
+  const setType = (type: ItemType) => setDraft((d) => ({
+    ...d, type, channel: CHANNELS[type][0], endDate: HAS_PERIOD.includes(type) ? d.endDate ?? d.date : undefined, participation: type === 'event' ? d.participation : undefined,
+    budgetPlanned: isNew && d.budgetPlanned === defaultBudget(d.type) ? defaultBudget(type) : d.budgetPlanned,
+  }));
   const hasPeriod = HAS_PERIOD.includes(draft.type);
   const media = [...new Set(store.items.map((i) => i.medium).filter((m): m is string => !!m))].sort();
   const euro = (v: string) => (v === '' ? undefined : Math.max(0, Number(v)));
