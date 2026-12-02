@@ -7,6 +7,7 @@ import { eventLanguages, eventTodoDay, planEvents, visitorPostTexts } from './se
 import { addOutbound, buildOutbound, outboundProduction, outboundWaveDates } from './seed-outbound';
 import { AGENCY_SHARE, BUDGET_2027_AGENCY_ON_TOP, SEED_BUDGETS, SEED_PILLARS, UX_LAUNCH_CONTENT_ID, academyLanguages, academyUpdate, buildSeedContent, contentIdeasUpdate, decemberFillUpdate, weeklyFillUpdate } from './seed-content';
 import { addPlacements, buildPlacements } from './seed-media';
+import { agencyFee, emailToGoogle, searchCampaigns } from './seed-budget';
 import { buildSentMailings } from './seed-sent';
 import { moveItem, scopeTodos } from './schedule';
 import { WEEKLY_CHANNEL, WEEKLY_FROM, scheduleWeekly } from './seed-weekly';
@@ -348,6 +349,7 @@ export const SEED_UPDATES: { key: string; apply: (data: Contents) => SeedChanges
   { key: 'mc-seed-updates-40', apply: (data) => ({ items: buildSentMailings(newId, new Date().toISOString(), data.items) }) },
   { key: 'mc-seed-updates-41', apply: eventsNotGoing },
   { key: 'mc-seed-updates-42', apply: (data) => addVisits(data, newId, ['Infarma']) },
+  { key: 'mc-seed-updates-43', apply: (data) => rebalance2027(data, newId) },
 ];
 
 /** The agency's service fee for every year with a budget and no agency line yet, at its share of the other lines. */
@@ -739,10 +741,12 @@ export function buildSeed(makeId: () => string): Contents {
   const events = planEvents({ items, todos }, makeId);
   const outbound = buildOutbound(makeId, now);
   const placements = buildPlacements(makeId, now);
-  const planned = [...items, ...retargeting.items, ...events.items, ...outbound.items, ...placements.items, ...buildSentMailings(makeId, now)];
+  const search = searchCampaigns({ items: [] }, makeId, now);
+  const agency = agencyFee({ items: [], budgets: SEED_BUDGETS }, makeId, now);
+  const planned = [...items, ...retargeting.items, ...search.items, ...agency, ...events.items, ...outbound.items, ...placements.items, ...buildSentMailings(makeId, now)];
   const content = buildSeedContent(now);
   const weekly = scheduleWeekly({ items: planned, content, pillars: SEED_PILLARS }, makeId);
-  const team = assignTeam({ items: mergeById(planned, weekly.items), todos: [...todos, ...retargeting.todos, ...events.todos, ...outbound.todos, ...placements.todos, ...weekly.todos] });
+  const team = assignTeam({ items: mergeById(planned, weekly.items), todos: [...todos, ...retargeting.todos, ...search.todos, ...events.todos, ...outbound.todos, ...placements.todos, ...weekly.todos] });
   return {
     items: team.items,
     todos: team.todos,
@@ -762,21 +766,49 @@ const RETARGETING_TODOS: { title: string; en: string; dueDate: IsoDate; phase?: 
   { title: 'Frequentielimiet instellen en campagne starten', en: 'Set a frequency cap and start the campaign', dueDate: RETARGETING_START, phase: 'verdelen' },
 ];
 
-/** The whole Google Ads line of 2027: retargeting is the only Google campaign. */
+/** Retargeting's share of the Google Ads line of 2027; the search campaigns in `seed-budget.ts` spend the rest. */
 const RETARGETING_BUDGET = 16470;
 const RETARGETING_YEAR_START: IsoDate = '2027-01-01';
+/** The sentence about the Google budget, before and after the search campaigns came next to the retargeting. */
+const RETARGETING_SHARE = {
+  nl: ['Het is de enige Google-campagne en krijgt het volledige Google-budget.', 'Daarnaast lopen zoekcampagnes voor producenten en softwarehuizen; de retargeting krijgt € 16.470 van het Google-budget.'],
+  en: ['It is the only Google campaign and gets the whole Google budget.', 'Search campaigns for manufacturers and software companies run next to it; the retargeting gets € 16,470 of the Google budget.'],
+};
 const RETARGETING_TEXT = {
   title: RETARGETING_TITLE,
-  description: 'Doorlopende Google Ads-campagne die iedereen die de Medipim-website bezocht opnieuw bereikt in de negen markten: België, Frankrijk, Duitsland, het Verenigd Koninkrijk, Luxemburg, Oostenrijk, Spanje, de Verenigde Staten en Australië. Per markt een eigen remarketingdoelgroep en advertenties in de taal van dat land. Het is de enige Google-campagne en krijgt het volledige Google-budget. De campagne loopt permanent: de einddatum is het einde van budgetjaar 2027 en schuift elk jaar mee op.',
+  description: `Doorlopende Google Ads-campagne die iedereen die de Medipim-website bezocht opnieuw bereikt in de negen markten: België, Frankrijk, Duitsland, het Verenigd Koninkrijk, Luxemburg, Oostenrijk, Spanje, de Verenigde Staten en Australië. Per markt een eigen remarketingdoelgroep en advertenties in de taal van dat land. ${RETARGETING_SHARE.nl[1]} De campagne loopt permanent: de einddatum is het einde van budgetjaar 2027 en schuift elk jaar mee op.`,
   countries: EXISTING_MARKETS,
   languages: ['nl', 'fr', 'de', 'en', 'es'],
   translations: {
     en: {
       title: 'Google retargeting of website visitors (9 markets)',
-      description: 'Always-on Google Ads campaign that reaches everyone who visited the Medipim website again in the nine markets: Belgium, France, Germany, the United Kingdom, Luxembourg, Austria, Spain, the United States and Australia. A remarketing audience per market and ads in the language of that country. It is the only Google campaign and gets the whole Google budget. The campaign runs permanently: the end date is the end of budget year 2027 and moves along every year.',
+      description: `Always-on Google Ads campaign that reaches everyone who visited the Medipim website again in the nine markets: Belgium, France, Germany, the United Kingdom, Luxembourg, Austria, Spain, the United States and Australia. A remarketing audience per market and ads in the language of that country. ${RETARGETING_SHARE.en[1]} The campaign runs permanently: the end date is the end of budget year 2027 and moves along every year.`,
     },
   },
 };
+
+/**
+ * The 2027 plan after the e-mail surplus moved to Google, for data seeded before: e-mail and Google budgets, the search
+ * campaigns next to the retargeting, its description, and the agency fee as planned. What someone changed stays.
+ */
+export function rebalance2027(data: Pick<Contents, 'items' | 'todos' | 'budgets'>, makeId: () => string): SeedChanges {
+  const now = new Date().toISOString();
+  const budgets = mergeById(data.budgets, emailToGoogle(data.budgets));
+  const search = searchCampaigns(data, makeId, now);
+  const retargeting = data.items
+    .filter((i) => i.type === 'campaign' && i.title === RETARGETING_TITLE && i.description.includes(RETARGETING_SHARE.nl[0]))
+    .map((i) => ({
+      ...i,
+      description: i.description.replace(RETARGETING_SHARE.nl[0], RETARGETING_SHARE.nl[1]),
+      translations: { ...i.translations, en: { ...i.translations?.en, description: i.translations?.en?.description?.replace(RETARGETING_SHARE.en[0], RETARGETING_SHARE.en[1]) } },
+      updatedAt: now,
+    }));
+  return {
+    budgets: emailToGoogle(data.budgets),
+    items: [...search.items, ...retargeting, ...agencyFee({ items: data.items, budgets }, makeId, now)],
+    todos: search.todos,
+  };
+}
 
 /** The two weeks of December 2026: set-up and a small spend before the 2027 budget starts. */
 const RETARGETING_SETUP_BUDGET = 600;
