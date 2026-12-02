@@ -126,10 +126,10 @@ describe('bilingual seed', () => {
 describe('budget plan and content mix', () => {
   const full = () => buildSeed(() => Math.random().toString(36));
 
-  it('seeds the 2027 budget of € 189,294 with the agency at 10% of it, and a content mix that adds up to 100%', () => {
+  it('seeds the 2027 budget of € 189,294 with the agency at 10% of it without the fairs, and a content mix that adds up to 100%', () => {
     const { budgets, pillars, content, items } = full();
     expect(budgets.reduce((n, b) => n + b.amount, 0)).toBe(189294);
-    expect(budgets.find((b) => b.line === 'agency')?.amount).toBe(Math.round(0.1 * 189294));
+    expect(budgets.find((b) => b.line === 'agency')?.amount).toBe(Math.round(0.1 * (189294 - 60000 - 22000)));
     expect(budgets.find((b) => b.line === 'beurzen_exposant')?.amount).toBe(60000);
     expect(budgets.find((b) => b.line === 'beurzen_bezoeker')?.amount).toBe(22000);
     expect(pillars.reduce((n, p) => n + p.target, 0)).toBe(100);

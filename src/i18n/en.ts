@@ -82,7 +82,7 @@ export const en: Dict = {
     vakmedia: { label: 'Trade media and joint campaigns', hint: 'PR & trade media and joint campaigns' },
     lidmaatschappen: { label: 'Memberships, industry partnerships and sponsorships', hint: 'Such as GIRP or a sponsorship package · pick this line on an action' },
     chatgpt: { label: 'ChatGPT Ads', hint: 'Campaigns on ChatGPT Ads' },
-    agency: { label: 'Marketing agency service fee', hint: '10% of the total budget, within that budget' },
+    agency: { label: 'Marketing agency service fee', hint: '10% of the total budget without the fairs, within that budget' },
     reserve: { label: 'Reserve', hint: 'To adjust during the year' },
   },
 

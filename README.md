@@ -96,7 +96,7 @@ De interface is tweetalig (Nederlands en Engels, te wisselen onderaan de zijbalk
   in het formulier kun je een andere post kiezen. Bedragen die onder geen post vallen, staan
   apart als "Niet toegewezen". Met opsplitsing per kwartaal, doelgroep en markt (bestaand of
   nieuw) en de grootste posten. Kosten tellen in het jaar en kwartaal van de startdatum. Het
-  budget 2027 (€ 189.294, waarvan € 18.929 servicekost voor het marketingbureau: 10% van het totaal, dus geen bedrag bovenop) zit in de startinhoud. Die servicekost komt evenredig uit e-mail, LinkedIn, Google, vakmedia, lidmaatschappen, ChatGPT en de reserve; de beurzen blijven gelijk. Daarna ging € 7.350 van e-mail (nu € 5.000) naar Google Ads (nu € 23.820). De servicekost staat als gepland item "Servicekost marketingbureau 2027" (kanaal Marketingbureau) onder zijn post. Bij elk item in de budgettabel staan de
+  budget 2027 (€ 189.294, waarvan € 10.729 servicekost voor het marketingbureau: 10% van het totaal zonder de beurzen, dus geen bedrag bovenop) zit in de startinhoud. Eerst was de servicekost 10% van het volledige totaal (€ 18.929); het verschil van € 8.200 ging evenredig naar e-mail, LinkedIn, Google, vakmedia, lidmaatschappen en ChatGPT (`agencyWithoutFairs` in `src/data/seed-budget.ts`). Daarvoor ging al € 7.350 van e-mail naar Google Ads. De servicekost staat als gepland item "Servicekost marketingbureau 2027" (kanaal Marketingbureau) onder zijn post. Bij elk item in de budgettabel staan de
   doelgroepen en landen; een item zonder land valt op, want zijn kosten tellen voor geen enkel
   land. De kaart "Per land" zet per land het geplande en bestede bedrag naast de omzet van vorig
   jaar en de omzettarget van het gekozen jaar, met de groei en marketing als aandeel van de

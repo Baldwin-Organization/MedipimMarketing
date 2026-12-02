@@ -2,7 +2,8 @@ import { budgetLineOf, yearOf } from './budget';
 import { EXISTING_MARKETS } from './dimensions';
 import { todosFromTemplate } from './schedule';
 import { TEAM } from './team';
-import type { Audience, Budget, IsoDate, Item, Todo } from './types';
+import { AGENCY_SHARE } from './seed-content';
+import type { Audience, Budget, BudgetLine, IsoDate, Item, Todo } from './types';
 
 /** The 2027 e-mail and Google lines before the e-mail surplus moved to Google. */
 export const EMAIL_GOOGLE_BEFORE = { email: 12350, google: 16470 };
@@ -89,9 +90,58 @@ export function searchCampaigns(data: { items: Item[] }, makeId: () => string, n
 export const AGENCY_CHANNEL = 'Marketingbureau';
 const AGENCY_TEXT = {
   title: 'Servicekost marketingbureau 2027',
-  description: 'Jaarlijkse servicekost van het marketingbureau: 10% van het marketingbudget 2027, binnen dat budget.',
-  en: { title: 'Marketing agency service fee 2027', description: 'Yearly service fee of the marketing agency: 10% of the 2027 marketing budget, within that budget.' },
+  description: 'Jaarlijkse servicekost van het marketingbureau: 10% van het marketingbudget 2027 zonder de beurzen, binnen dat budget.',
+  en: { title: 'Marketing agency service fee 2027', description: 'Yearly service fee of the marketing agency: 10% of the 2027 marketing budget without the fairs, within that budget.' },
 };
+const AGENCY_TEXT_BEFORE = { nl: '10% van het marketingbudget 2027, binnen', en: '10% of the 2027 marketing budget, within' };
+
+const FAIR_LINES: BudgetLine[] = ['beurzen_exposant', 'beurzen_bezoeker'];
+/** The lines that take the difference when the agency fee changes; the fairs and the reserve stay. */
+const SPREAD_LINES: BudgetLine[] = ['email', 'linkedin', 'google', 'vakmedia', 'lidmaatschappen', 'chatgpt'];
+
+/** The agency's share of a year's total budget without the fairs, the fee itself included. */
+export function agencyFeeFor(budgets: Budget[], year: number): number {
+  const inYear = budgets.filter((b) => b.year === year);
+  const base = inYear.filter((b) => !FAIR_LINES.includes(b.line)).reduce((n, b) => n + b.amount, 0);
+  return Math.round(AGENCY_SHARE * base);
+}
+
+/** Splits `amount` in whole euros in proportion to `weights`, the rounding going to the largest remainders. */
+export function spread(amount: number, weights: number[]): number[] {
+  const total = weights.reduce((n, w) => n + w, 0);
+  if (!total) return weights.map(() => 0);
+  const exact = weights.map((w) => (amount * w) / total);
+  const parts = exact.map(Math.floor);
+  const order = exact.map((e, i) => [e - Math.floor(e), i]).sort((a, b) => b[0] - a[0]);
+  const rest = amount - parts.reduce((n, p) => n + p, 0);
+  for (let k = 0; k < rest; k++) parts[order[k][1]]++;
+  return parts;
+}
+
+/**
+ * The 2027 agency fee at 10% of the budget without the fairs, for data where it is still 10% of the whole budget: the
+ * difference goes in proportion to the e-mail, LinkedIn, Google, trade media, membership and ChatGPT lines, and the fee
+ * item follows when nobody changed its amount. Edited fees stay as they are.
+ */
+export function agencyWithoutFairs(data: { items: Item[]; budgets: Budget[] }, now = new Date().toISOString()): { budgets: Budget[]; items: Item[] } {
+  const inYear = data.budgets.filter((b) => b.year === 2027);
+  const agency = inYear.find((b) => b.line === 'agency');
+  const total = inYear.reduce((n, b) => n + b.amount, 0);
+  if (!agency || agency.amount !== Math.round(AGENCY_SHARE * total)) return { budgets: [], items: [] };
+  const fee = agencyFeeFor(data.budgets, 2027);
+  const lines = inYear.filter((b) => SPREAD_LINES.includes(b.line));
+  const extra = spread(agency.amount - fee, lines.map((b) => b.amount));
+  const items = data.items
+    .filter((i) => i.channel === AGENCY_CHANNEL && yearOf(i) === 2027 && i.budgetPlanned === agency.amount)
+    .map((i) => ({
+      ...i,
+      budgetPlanned: fee,
+      description: i.description.replace(AGENCY_TEXT_BEFORE.nl, '10% van het marketingbudget 2027 zonder de beurzen, binnen'),
+      translations: { ...i.translations, en: { ...i.translations?.en, description: i.translations?.en?.description?.replace(AGENCY_TEXT_BEFORE.en, '10% of the 2027 marketing budget without the fairs, within') } },
+      updatedAt: now,
+    }));
+  return { budgets: [{ ...agency, amount: fee }, ...lines.map((b, k) => ({ ...b, amount: b.amount + extra[k] }))], items };
+}
 
 /**
  * The agency's service fee for 2027 as planned, at the amount of its budget line. Skipped when that line has no budget
