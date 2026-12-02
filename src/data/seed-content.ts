@@ -1,19 +1,19 @@
 import type { Audience, Budget, BudgetLine, ContentFormat, ContentPiece, ContentPillar, ContentStatus, Item } from './types';
 
-/** Share of the other budget lines planned for the marketing agency's service fee. */
+/** Share of the budget without the fairs planned for the marketing agency's service fee. */
 export const AGENCY_SHARE = 0.1;
 
-/** Marketing budget 2027, excl. VAT; total € 189,294, of which the agency takes 10%. */
+/** Marketing budget 2027, excl. VAT; total € 189,294, of which the agency takes 10% of everything but the fairs. */
 const BUDGET_2027: Record<BudgetLine, number> = {
   beurzen_exposant: 60000,
   beurzen_bezoeker: 22000,
-  email: 5000,
-  linkedin: 14820,
-  google: 23820,
-  vakmedia: 16470,
-  lidmaatschappen: 8240,
-  chatgpt: 9880,
-  agency: 18929,
+  email: 5524,
+  linkedin: 16373,
+  google: 26317,
+  vakmedia: 18196,
+  lidmaatschappen: 9104,
+  chatgpt: 10916,
+  agency: 10729,
   reserve: 10135,
 };
 
@@ -26,6 +26,17 @@ export const BUDGET_2027_AGENCY_ON_TOP: Partial<Record<BudgetLine, number>> = {
   lidmaatschappen: 10000,
   chatgpt: 12000,
   reserve: 12294,
+};
+
+/** The same lines once the agency fee, then 10% of the whole total, came out of it. */
+export const BUDGET_2027_AGENCY_WITHIN: Partial<Record<BudgetLine, number>> = {
+  email: 12350,
+  linkedin: 14820,
+  google: 16470,
+  vakmedia: 16470,
+  lidmaatschappen: 8240,
+  chatgpt: 9880,
+  reserve: 10135,
 };
 
 export const SEED_BUDGETS: Budget[] = Object.entries(BUDGET_2027).map(([line, amount]) => ({

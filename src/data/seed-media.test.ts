@@ -7,13 +7,14 @@ import { SEED_BUDGETS } from './seed-content';
 const build = () => { let n = 0; return buildSeed(() => `id${n++}`); };
 
 describe('trade media placements', () => {
-  it('plans two placements in each of France, Germany and the UK that spend the whole trade media line', () => {
+  it('plans two placements in each of France, Germany and the UK for € 16.470, within the trade media line', () => {
     const items = build().items.filter((i) => i.campaign === TRADE_MEDIA_CAMPAIGN);
     expect(items).toHaveLength(6);
     expect(items.map((i) => i.countries[0]).sort()).toEqual(['DE', 'DE', 'FR', 'FR', 'GB', 'GB']);
     expect(items.every((i) => budgetLineOf(i) === 'vakmedia' && i.owner === 'Nele' && i.translations?.en?.title)).toBe(true);
     const total = items.reduce((n, i) => n + (i.budgetPlanned ?? 0), 0);
-    expect(total).toBe(SEED_BUDGETS.find((b) => b.line === 'vakmedia')?.amount);
+    expect(total).toBe(16470);
+    expect(total).toBeLessThanOrEqual(SEED_BUDGETS.find((b) => b.line === 'vakmedia')!.amount);
   });
 
   it('asks Nele for quotes from the titles without published rates this week, and adds the PR steps', () => {

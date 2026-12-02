@@ -5,9 +5,9 @@ import { newId, type Contents } from './repository';
 import { seedRevenues } from './potential';
 import { eventLanguages, eventTodoDay, planEvents, visitorPostTexts } from './seed-events';
 import { addOutbound, buildOutbound, outboundProduction, outboundWaveDates } from './seed-outbound';
-import { AGENCY_SHARE, BUDGET_2027_AGENCY_ON_TOP, SEED_BUDGETS, SEED_PILLARS, UX_LAUNCH_CONTENT_ID, academyLanguages, academyUpdate, buildSeedContent, contentIdeasUpdate, decemberFillUpdate, weeklyFillUpdate } from './seed-content';
+import { AGENCY_SHARE, BUDGET_2027_AGENCY_ON_TOP, BUDGET_2027_AGENCY_WITHIN, SEED_BUDGETS, SEED_PILLARS, UX_LAUNCH_CONTENT_ID, academyLanguages, academyUpdate, buildSeedContent, contentIdeasUpdate, decemberFillUpdate, weeklyFillUpdate } from './seed-content';
 import { addPlacements, buildPlacements } from './seed-media';
-import { agencyFee, emailToGoogle, searchCampaigns } from './seed-budget';
+import { agencyFee, agencyWithoutFairs, emailToGoogle, searchCampaigns } from './seed-budget';
 import { buildSentMailings } from './seed-sent';
 import { moveItem, scopeTodos } from './schedule';
 import { WEEKLY_CHANNEL, WEEKLY_FROM, scheduleWeekly } from './seed-weekly';
@@ -350,6 +350,7 @@ export const SEED_UPDATES: { key: string; apply: (data: Contents) => SeedChanges
   { key: 'mc-seed-updates-41', apply: eventsNotGoing },
   { key: 'mc-seed-updates-42', apply: (data) => addVisits(data, newId, ['Infarma']) },
   { key: 'mc-seed-updates-43', apply: (data) => rebalance2027(data, newId) },
+  { key: 'mc-seed-updates-44', apply: agencyWithoutFairs },
 ];
 
 /** The agency's service fee for every year with a budget and no agency line yet, at its share of the other lines. */
@@ -364,13 +365,13 @@ export function agencyBudgets(budgets: Budget[]): Budget[] {
 }
 
 /**
- * The agency fee comes out of the 2027 total instead of on top: the lines it is taken from get the seeded lower
- * amount, but only while they still hold the amount from before, so edited lines stay as they are.
+ * The agency fee comes out of the 2027 total instead of on top: the lines it is taken from get the lower amount, but
+ * only while they still hold the amount from before, so edited lines stay as they are.
  */
 export function agencyWithinBudget(budgets: Budget[]): Budget[] {
   return budgets.flatMap((b) => {
     const before = BUDGET_2027_AGENCY_ON_TOP[b.line];
-    const after = SEED_BUDGETS.find((s) => s.line === b.line)?.amount;
+    const after = BUDGET_2027_AGENCY_WITHIN[b.line];
     return b.year === 2027 && before === b.amount && after !== undefined && after !== b.amount ? [{ ...b, amount: after }] : [];
   });
 }
