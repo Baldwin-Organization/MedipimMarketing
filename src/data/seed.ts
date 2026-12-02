@@ -4,7 +4,7 @@ import { EXISTING_MARKETS, countryCode } from './dimensions';
 import { newId, type Contents } from './repository';
 import { seedRevenues } from './potential';
 import { eventLanguages, eventTodoDay, planEvents, visitorPostTexts } from './seed-events';
-import { addOutbound, buildOutbound, outboundProduction, outboundWaveDates } from './seed-outbound';
+import { addOutbound, buildOutbound, focusOutbound, outboundProduction, outboundWaveDates } from './seed-outbound';
 import { AGENCY_SHARE, BUDGET_2027_AGENCY_ON_TOP, BUDGET_2027_AGENCY_WITHIN, SEED_BUDGETS, SEED_PILLARS, UX_LAUNCH_CONTENT_ID, academyLanguages, academyUpdate, buildSeedContent, contentIdeasUpdate, decemberFillUpdate, weeklyFillUpdate } from './seed-content';
 import { addPlacements, buildPlacements } from './seed-media';
 import { agencyFee, agencyWithoutFairs, emailToGoogle, searchCampaigns } from './seed-budget';
@@ -352,6 +352,7 @@ export const SEED_UPDATES: { key: string; apply: (data: Contents) => SeedChanges
   { key: 'mc-seed-updates-43', apply: (data) => rebalance2027(data, newId) },
   { key: 'mc-seed-updates-44', apply: agencyWithoutFairs },
   { key: 'mc-seed-updates-45', apply: (data) => ({ items: boostPosts(data.items) }) },
+  { key: 'mc-seed-updates-46', apply: focusOutbound },
 ];
 
 /** The agency's service fee for every year with a budget and no agency line yet, at its share of the other lines. */

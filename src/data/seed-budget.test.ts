@@ -75,13 +75,13 @@ describe('2027 budget plan', () => {
 });
 
 describe('LinkedIn boosts in the seed', () => {
-  it('boosts every 2027 post within the LinkedIn line, next to the LinkedIn Ads waves', () => {
+  it('boosts every 2027 post within the LinkedIn line, next to the three LinkedIn Ads waves', () => {
     const data = seed();
     const posts = data.items.filter((i) => i.type === 'social' && i.date.startsWith('2027'));
     expect(posts.length).toBeGreaterThan(50);
     expect(posts.every((i) => i.budgetPlanned === 125)).toBe(true);
     const linkedin = line(data, 'linkedin');
-    expect(linkedin.planned).toBe(8000 + posts.length * 125);
+    expect(linkedin.planned).toBe(6000 + posts.length * 125);
     expect(linkedin.planned).toBeLessThanOrEqual(linkedin.budget);
     expect(data.items.filter((i) => i.type === 'social' && i.status === 'klaar').every((i) => i.budgetPlanned == null)).toBe(true);
   });

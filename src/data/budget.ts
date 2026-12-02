@@ -1,5 +1,5 @@
 import { t } from '../i18n';
-import { EXISTING_MARKETS, byCountryName, isExistingMarket } from './dimensions';
+import { EXISTING_MARKETS, EXPLORE_MARKETS, byCountryName, isExistingMarket, isFocusMarket } from './dimensions';
 import { BUDGET_LINES } from './meta';
 import { daysBetween } from './dates';
 import { INDEXATION, potentialOf, potentialPerPharmacy } from './potential';
@@ -181,8 +181,12 @@ export function byMarket(items: Item[], year: number) {
   );
 }
 
+/** Active markets, markets Medipim explores, and any other country with costs or figures. */
+export type CountryGroup = 'actief' | 'verkennen' | 'ander';
+
 export interface CountryRow extends Totals {
   country: string;
+  group: CountryGroup;
   /** Revenue achieved the year before. */
   revenueBefore?: number;
   /** Revenue target for the year. */
@@ -194,20 +198,25 @@ export interface CountryRow extends Totals {
 
 /**
  * Costs per country for the year, with last year's revenue, this year's target and the country's potential. The active
- * markets always get a row, other countries once they have costs or figures. Costs of items without a country land in `none`.
+ * markets come first, then the markets Medipim explores, both always; other countries follow once they have costs or
+ * figures. Costs of items without a country, or only in other countries (such as GIRP in Sofia), land in `none`.
  */
 export function byCountry(items: Item[], revenues: MarketRevenue[], year: number): { rows: CountryRow[]; none: Totals } {
-  const costs = splitOver<string>(items.filter((i) => yearOf(i) === year), (i) => i.countries, '');
+  const costs = splitOver<string>(items.filter((i) => yearOf(i) === year), (i) => i.countries.filter(isFocusMarket), '');
   const figure = (y: number, country: string) => revenues.find((r) => r.year === y && r.country === country);
   const withFigures = revenues
     .filter((r) => (r.year === year && r.target != null) || (r.year === year - 1 && r.revenue != null))
     .map((r) => r.country);
   const withCosts = [...costs].filter(([c, t]) => c && (t.planned || t.actual)).map(([c]) => c);
-  const countries = [...new Set([...EXISTING_MARKETS, ...withCosts, ...withFigures])].sort(byCountryName);
+  const groupOf = (c: string): CountryGroup => (isExistingMarket(c) ? 'actief' : EXPLORE_MARKETS.includes(c) ? 'verkennen' : 'ander');
+  const order: CountryGroup[] = ['actief', 'verkennen', 'ander'];
+  const countries = [...new Set([...EXISTING_MARKETS, ...EXPLORE_MARKETS, ...withCosts, ...withFigures])]
+    .sort((a, b) => order.indexOf(groupOf(a)) - order.indexOf(groupOf(b)) || byCountryName(a, b));
   const perPharmacy = potentialPerPharmacy(revenues, year - 1);
   return {
     rows: countries.map((country) => ({
       country,
+      group: groupOf(country),
       ...(costs.get(country) ?? { planned: 0, actual: 0 }),
       revenueBefore: figure(year - 1, country)?.revenue,
       target: figure(year, country)?.target,

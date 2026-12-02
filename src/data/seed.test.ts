@@ -671,7 +671,7 @@ describe('production weeks', () => {
     for (const t of changes.todos!) after.set(t.id, t);
     const result = [...after.values()];
     const added = result.filter((t) => t.id.startsWith('m'));
-    expect(added.map((t) => t.title)).toEqual(Array(4).fill('Advertentieteksten en visuals maken'));
+    expect(added.map((t) => t.title)).toEqual(Array(3).fill('Advertentieteksten en visuals maken'));
     const expected = fresh.todos.filter((t) => t.id !== moved.id && t.id !== finished.id && !(t.title === 'Advertentieteksten en visuals maken' && byId.get(t.itemId)!.channel === 'LinkedIn Ads'));
     for (const t of expected) expect([t.title, after.get(t.id)!.dueDate, after.get(t.id)!.phase]).toEqual([t.title, t.dueDate, t.phase]);
     expect(after.get(moved.id)!.dueDate).toBe(todos.find((t) => t.id === moved.id)!.dueDate);

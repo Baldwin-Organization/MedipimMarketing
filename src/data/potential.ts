@@ -11,6 +11,7 @@ export const PHARMACIES: Record<string, number> = {
   ES: 22220,
   US: 51706,
   AU: 6013,
+  CA: 12072,
   IT: 19759,
   PL: 12891,
   GR: 10541,
