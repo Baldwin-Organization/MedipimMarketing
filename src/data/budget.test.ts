@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { autoBudgetLine, byAudience, byCountry, byLine, byMarket, byQuarter, eventEstimate, quarterOf, withParticipation } from './budget';
+import { LINKEDIN_BOOST, autoBudgetLine, boostPosts, byAudience, byCountry, byLine, byMarket, byQuarter, defaultBudget, eventEstimate, quarterOf, withParticipation } from './budget';
 import { EXISTING_MARKETS } from './dimensions';
 import { PHARMACIES } from './potential';
 import type { Budget, Item, MarketRevenue } from './types';
@@ -130,5 +130,18 @@ describe('budget', () => {
     expect(withParticipation(exhibiting, 'bezoeker').budgetPlanned).toBe(eventEstimate({ ...fair, participation: 'bezoeker' }));
     expect(withParticipation(exhibiting, 'geen').budgetPlanned).toBeUndefined();
     expect(withParticipation({ ...exhibiting, budgetPlanned: 17500 }, 'bezoeker')).toMatchObject({ participation: 'bezoeker', budgetPlanned: 17500 });
+  });
+});
+
+describe('LinkedIn boost', () => {
+  it('plans the boost on posts still to publish without an amount, once, and starts new posts with it', () => {
+    const post = (over: Partial<Item>) => item({ type: 'social', channel: 'LinkedIn · Medipim', budgetPlanned: undefined, status: 'gepland', ...over });
+    const posts = [post({ id: 'open' }), post({ id: 'ceo', channel: 'LinkedIn · Maarten (CEO)', status: 'idee' }), post({ id: 'done', status: 'klaar' }), post({ id: 'own', budgetPlanned: 300 }), post({ id: 'paid', budgetActual: 90 })];
+    const boosted = boostPosts(posts);
+    expect(boosted.map((i) => [i.id, i.budgetPlanned])).toEqual([['open', LINKEDIN_BOOST], ['ceo', LINKEDIN_BOOST]]);
+    expect(boostPosts(posts.map((i) => boosted.find((b) => b.id === i.id) ?? i))).toEqual([]);
+    expect(boostPosts([item({ type: 'campaign', budgetPlanned: undefined })])).toEqual([]);
+    expect(defaultBudget('social')).toBe(LINKEDIN_BOOST);
+    expect(defaultBudget('campaign')).toBeUndefined();
   });
 });

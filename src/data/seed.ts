@@ -1,4 +1,4 @@
-import { eventEstimate } from './budget';
+import { boostPosts, eventEstimate } from './budget';
 import { HOLIDAYS, daysBetween, shiftIso, workdayAfter, workdayBefore } from './dates';
 import { EXISTING_MARKETS, countryCode } from './dimensions';
 import { newId, type Contents } from './repository';
@@ -351,6 +351,7 @@ export const SEED_UPDATES: { key: string; apply: (data: Contents) => SeedChanges
   { key: 'mc-seed-updates-42', apply: (data) => addVisits(data, newId, ['Infarma']) },
   { key: 'mc-seed-updates-43', apply: (data) => rebalance2027(data, newId) },
   { key: 'mc-seed-updates-44', apply: agencyWithoutFairs },
+  { key: 'mc-seed-updates-45', apply: (data) => ({ items: boostPosts(data.items) }) },
 ];
 
 /** The agency's service fee for every year with a budget and no agency line yet, at its share of the other lines. */
@@ -749,7 +750,7 @@ export function buildSeed(makeId: () => string): Contents {
   const weekly = scheduleWeekly({ items: planned, content, pillars: SEED_PILLARS }, makeId);
   const team = assignTeam({ items: mergeById(planned, weekly.items), todos: [...todos, ...retargeting.todos, ...search.todos, ...events.todos, ...outbound.todos, ...placements.todos, ...weekly.todos] });
   return {
-    items: team.items,
+    items: mergeById(team.items, boostPosts(team.items, now)),
     todos: team.todos,
     budgets: SEED_BUDGETS,
     pillars: SEED_PILLARS,

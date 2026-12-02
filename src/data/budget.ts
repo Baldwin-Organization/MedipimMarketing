@@ -113,6 +113,19 @@ export function withParticipation<T extends Pick<Item, 'type' | 'title' | 'parti
   return untouched ? { ...next, budgetPlanned: eventEstimate(next) } : next;
 }
 
+/** Every LinkedIn post gets a paid boost (Thought Leader Ads for personal profiles); it counts under the LinkedIn line. */
+export const LINKEDIN_BOOST = 125;
+
+/** The planned amount a new item starts with: the boost for a post. */
+export const defaultBudget = (type: Item['type']) => (type === 'social' ? LINKEDIN_BOOST : undefined);
+
+/** The posts still to publish without an amount, with their boost planned. Returns only the posts that change. */
+export function boostPosts(items: Item[], now = new Date().toISOString()): Item[] {
+  return items
+    .filter((i) => i.type === 'social' && i.status !== 'klaar' && i.budgetPlanned == null && i.budgetActual == null)
+    .map((i) => ({ ...i, budgetPlanned: LINKEDIN_BOOST, updatedAt: now }));
+}
+
 export const budgetLineOf = (item: Pick<Item, 'type' | 'channel' | 'participation' | 'budgetLine'>): BudgetLine | undefined =>
   item.budgetLine === 'geen' ? undefined : item.budgetLine ?? autoBudgetLine(item);
 
