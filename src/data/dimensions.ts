@@ -10,6 +10,11 @@ export const productOptions = () => PRODUCT_TYPES.map((value) => ({ value, label
 /** Countries where Medipim is already active; every other country is a new market. */
 export const EXISTING_MARKETS = ['BE', 'FR', 'DE', 'GB', 'LU', 'AT', 'ES', 'US', 'AU'];
 
+/** New markets Medipim explores; marketing targets only these and the active markets. */
+export const EXPLORE_MARKETS = ['CA', 'NL', 'IT', 'PL'];
+
+export const isFocusMarket = (code: string) => EXISTING_MARKETS.includes(code) || EXPLORE_MARKETS.includes(code);
+
 const ISO_CODES = (
   'AD AE AF AG AI AL AM AO AR AS AT AU AW AX AZ BA BB BD BE BF BG BH BI BJ BL BM BN BO BQ BR BS BT BW BY BZ ' +
   'CA CC CD CF CG CH CI CK CL CM CN CO CR CU CV CW CX CY CZ DE DJ DK DM DO DZ EC EE EG EH ER ES ET FI FJ FK FM FO FR ' +

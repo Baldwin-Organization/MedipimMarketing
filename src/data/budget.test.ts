@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { LINKEDIN_BOOST, autoBudgetLine, boostPosts, byAudience, byCountry, byLine, byMarket, byQuarter, defaultBudget, eventEstimate, quarterOf, withParticipation } from './budget';
-import { EXISTING_MARKETS } from './dimensions';
+import { EXISTING_MARKETS, EXPLORE_MARKETS } from './dimensions';
 import { PHARMACIES } from './potential';
 import type { Budget, Item, MarketRevenue } from './types';
 
@@ -82,14 +82,16 @@ describe('budget', () => {
       { id: '2027:BE', year: 2027, country: 'BE', target: 1000000 },
       { id: '2027:NL', year: 2027, country: 'NL', target: 50000 },
     ];
-    const { rows, none } = byCountry([...items, item({ countries: ['JP'] })], revenues, 2027);
+    const { rows, none } = byCountry([...items, item({ countries: ['JP'], budgetPlanned: 400 })], revenues, 2027);
     expect(rows.find((r) => r.country === 'BE')).toMatchObject({ planned: 1300, actual: 800, revenueBefore: 900000, target: 1000000 });
     expect(rows.find((r) => r.country === 'IT')).toMatchObject({ planned: 300, actual: 0 });
     expect(rows.find((r) => r.country === 'NL')).toMatchObject({ planned: 0, target: 50000 });
     expect(rows.find((r) => r.country === 'FR')).toMatchObject({ planned: 0, revenueBefore: undefined, target: undefined });
     expect(rows.some((r) => r.country === 'JP')).toBe(false);
-    expect(rows).toHaveLength(EXISTING_MARKETS.length + 2);
-    expect(none).toEqual({ planned: 3000, actual: 3200 });
+    expect(rows).toHaveLength(EXISTING_MARKETS.length + EXPLORE_MARKETS.length);
+    expect(rows.map((r) => r.group)).toEqual([...EXISTING_MARKETS.map(() => 'actief'), ...EXPLORE_MARKETS.map(() => 'verkennen')]);
+    expect(rows.find((r) => r.country === 'CA')).toMatchObject({ planned: 0, potential: expect.any(Number) });
+    expect(none).toEqual({ planned: 3400, actual: 3200 });
   });
 
   it('derives each country\'s potential from Belgium\'s revenue last year', () => {

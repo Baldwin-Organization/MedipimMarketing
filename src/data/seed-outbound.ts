@@ -1,5 +1,6 @@
 import { daysBetween, shiftIso, workdayAfter, workdayBefore } from './dates';
 import { moveItem, todosFromTemplate } from './schedule';
+import { isFocusMarket } from './dimensions';
 import { PRODUCTION_LEAD } from './templates';
 import type { Audience, IsoDate, Item, ItemType, Todo, TodoPhase } from './types';
 
@@ -15,7 +16,7 @@ export const OUTBOUND_CHANNEL = 'Outbound-sequentie';
 const WHOLESALE: Audience[] = ['groothandels'];
 const LABS: Audience[] = ['producenten'];
 
-interface Wave {
+export interface Wave {
   n: number;
   /** Tuesday of the first mail. */
   start: IsoDate;
@@ -28,7 +29,8 @@ interface Wave {
   enrichment: number;
 }
 
-const WAVES: Wave[] = [
+/** The waves as first seeded, across Europe; earlier seed updates and `focusOutbound` find the items by these titles. */
+export const PREVIOUS_WAVES: Wave[] = [
   {
     n: 1, start: '2027-01-12', nl: 'nationale groothandels', en: 'national wholesalers',
     who: { nl: '218 nationale full-line groothandels die lid zijn van een GIRP-vereniging en geen deel van een keten', en: '218 national full-line wholesalers that belong to a GIRP association and are not part of a chain' },
@@ -58,6 +60,24 @@ const WAVES: Wave[] = [
     enrichment: 1500,
   },
 ];
+
+/** Who a wave reaches once it targets only the active and exploration markets, where that changed. */
+const FOCUSED_WHO: Record<number, Wave['who']> = {
+  1: { nl: 'de nationale full-line groothandels in onze markten en de landen die we verkennen, die lid zijn van een GIRP-vereniging en geen deel van een keten', en: 'the national full-line wholesalers in our markets and the countries we explore that belong to a GIRP association and are not part of a chain' },
+};
+
+/** The wave that only reached countries outside the active and exploration markets (besides Luxembourg, already in wave 1). */
+const DROPPED_WAVE = 3;
+
+const KEPT_WAVES = PREVIOUS_WAVES.filter((w) => w.n !== DROPPED_WAVE);
+
+/** The waves, only in the active and exploration markets. */
+const WAVES: Wave[] = KEPT_WAVES.map((w, k) => ({
+  ...w,
+  n: k + 1,
+  who: FOCUSED_WHO[w.n] ?? w.who,
+  countries: w.countries.filter(isFocusMarket),
+}));
 
 /** LinkedIn Ads on the company list of a wave, an estimate. */
 export const WAVE_ADS_BUDGET = 2000;
@@ -153,7 +173,7 @@ const stepTodo = (item: Item, t: StepTodo, dueDate: IsoDate, makeId: () => strin
 });
 
 /** The outbound campaign as items with their to-dos. */
-export function buildOutbound(makeId: () => string, now: string): { items: Item[]; todos: Todo[] } {
+export function buildOutbound(makeId: () => string, now: string, waves = WAVES): { items: Item[]; todos: Todo[] } {
   const items: Item[] = [];
   const todos: Todo[] = [];
   const base = (type: ItemType, channel: string, audiences: Audience[], countries: string[]) => ({
@@ -170,7 +190,7 @@ export function buildOutbound(makeId: () => string, now: string): { items: Item[
     createdAt: now,
     updatedAt: now,
   });
-  for (const w of WAVES) {
+  for (const w of waves) {
     for (const s of STEPS) {
       const date = shiftIso(w.start, s.offset);
       const title = s.title(w);
@@ -233,7 +253,7 @@ const PREVIOUS_STEP_TODOS: Record<string, { offset: number; title?: string }> = 
 export function outboundProduction(data: { items: Item[]; todos: Todo[] }, makeId: () => string): Todo[] {
   const changed: Todo[] = [];
   for (const item of data.items.filter((i) => i.campaign === OUTBOUND)) {
-    const step = STEPS.find((st) => WAVES.some((w) => st.title(w).nl === item.title));
+    const step = STEPS.find((st) => [...PREVIOUS_WAVES, ...WAVES].some((w) => st.title(w).nl === item.title));
     if (!step) continue;
     const todos = data.todos.filter((t) => t.itemId === item.id);
     for (const t of step.todos) {
@@ -263,7 +283,7 @@ export function outboundWaveDates(data: { items: Item[]; todos: Todo[] }): { ite
   const now = new Date().toISOString();
   const items: Item[] = [];
   const todos: Todo[] = [];
-  for (const w of WAVES.filter((w) => WAVE_STARTS_BEFORE[w.n])) {
+  for (const w of PREVIOUS_WAVES.filter((w) => WAVE_STARTS_BEFORE[w.n])) {
     for (const s of STEPS) {
       const item = data.items.find((i) => i.title === s.title(w).nl && i.date === shiftIso(WAVE_STARTS_BEFORE[w.n], s.offset));
       if (!item) continue;
@@ -276,4 +296,47 @@ export function outboundWaveDates(data: { items: Item[]; todos: Todo[] }): { ite
     }
   }
   return { items, todos };
+}
+
+/**
+ * The outbound only in the active and exploration markets, for data seeded across Europe: the waves and newsletters lose
+ * the other countries, the wave outside them goes (unless done) and the labs wave becomes wave 3. Titles and descriptions
+ * someone changed stay.
+ */
+export function focusOutbound(data: { items: Item[] }): { items: Item[]; deleteItems: string[] } {
+  const now = new Date().toISOString();
+  const items: Item[] = [];
+  const deleteItems: string[] = [];
+  const outbound = data.items.filter((i) => i.campaign === OUTBOUND);
+  for (const s of STEPS) {
+    const dropped = s.title(PREVIOUS_WAVES.find((w) => w.n === DROPPED_WAVE)!).nl;
+    deleteItems.push(...outbound.filter((i) => i.title === dropped && i.status !== 'klaar').map((i) => i.id));
+    KEPT_WAVES.forEach((before, k) => {
+      const w = WAVES[k];
+      const [title, description] = [s.title(w), s.description(w)];
+      const [titleBefore, descriptionBefore] = [s.title(before), s.description(before)];
+      for (const item of outbound.filter((i) => i.title === titleBefore.nl)) {
+        const en = item.translations?.en;
+        const next: Item = {
+          ...item,
+          title: title.nl,
+          countries: item.countries.filter(isFocusMarket),
+          ...(item.description === descriptionBefore.nl && { description: description.nl }),
+          translations: {
+            ...item.translations,
+            en: {
+              ...en,
+              ...(en?.title === titleBefore.en && { title: title.en }),
+              ...(en?.description === descriptionBefore.en && { description: description.en }),
+            },
+          },
+        };
+        if (JSON.stringify(next) !== JSON.stringify(item)) items.push({ ...next, updatedAt: now });
+      }
+    });
+  }
+  for (const item of outbound.filter((i) => i.channel === 'Nieuwsbrief industrie' && !i.countries.every(isFocusMarket))) {
+    items.push({ ...item, countries: item.countries.filter(isFocusMarket), updatedAt: now });
+  }
+  return { items, deleteItems };
 }

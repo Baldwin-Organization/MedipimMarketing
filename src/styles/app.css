@@ -657,6 +657,7 @@ a.mc-chan-node:hover, .mc-chan-node:focus-visible { border-color: var(--mp-conte
 .mc-budget-scope { margin-top: var(--mp-space-1); }
 .mc-country-table .mc-budget-input { width: 7.5rem; }
 .mc-country-table .mc-reach { white-space: nowrap; }
+.mc-country-table tr.mc-country-group th { padding-top: var(--mp-space-4); color: var(--mp-content-secondary); font-size: var(--mp-text-xs); line-height: var(--mp-text-xs-line); font-weight: var(--mp-font-weight-medium); text-transform: uppercase; letter-spacing: 0.04em; text-align: left; background: none; }
 
 /* Impact */
 .mc-impact-period { display: flex; align-items: flex-end; gap: var(--mp-space-2); flex-wrap: wrap; }

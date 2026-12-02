@@ -19,7 +19,9 @@ De interface is tweetalig (Nederlands en Engels, te wisselen onderaan de zijbalk
   ziekenhuizen), type product (geneesmiddelen, medicinale cannabis, cosmetica, voeding &
   supplementen, baby) en landen. België, Frankrijk, Duitsland, VK, Luxemburg, Oostenrijk,
   Spanje, VS en Australië zijn bestaande markten (`EXISTING_MARKETS` in
-  `src/data/dimensions.ts`); elk ander land is een nieuwe markt.
+  `src/data/dimensions.ts`); elk ander land is een nieuwe markt. Canada, Nederland, Italië en Polen
+  zijn de nieuwe markten die we verkennen (`EXPLORE_MARKETS`); marketing richt zich alleen op de
+  bestaande markten en deze vier.
 - **Talen** per item (Nederlands, Frans, Duits, Engels, Spaans, Italiaans). Kies je een
   bestaande markt, dan komen haar talen er automatisch bij (België: Nederlands en Frans);
   `COUNTRY_LANGUAGES` in `src/data/dimensions.ts`.
@@ -98,15 +100,18 @@ De interface is tweetalig (Nederlands en Engels, te wisselen onderaan de zijbalk
   nieuw) en de grootste posten. Kosten tellen in het jaar en kwartaal van de startdatum. Het
   budget 2027 (€ 189.294, waarvan € 10.729 servicekost voor het marketingbureau: 10% van het totaal zonder de beurzen, dus geen bedrag bovenop) zit in de startinhoud. Eerst was de servicekost 10% van het volledige totaal (€ 18.929); het verschil van € 8.200 ging evenredig naar e-mail, LinkedIn, Google, vakmedia, lidmaatschappen en ChatGPT (`agencyWithoutFairs` in `src/data/seed-budget.ts`). Daarvoor ging al € 7.350 van e-mail naar Google Ads. De servicekost staat als gepland item "Servicekost marketingbureau 2027" (kanaal Marketingbureau) onder zijn post. Elke LinkedIn-post krijgt een betaalde boost van € 125 (`LINKEDIN_BOOST` in `src/data/budget.ts`; voor Maartens profiel als Thought Leader Ad): een nieuwe social post start met dat bedrag, en de seed-update zet het op alle posts die nog niet klaar zijn en nog geen bedrag hebben. Met de 64 posts van 2027 en de LinkedIn Ads-golven komt de LinkedIn-post op € 16.000 van de € 16.373. Bij elk item in de budgettabel staan de
   doelgroepen en landen; een item zonder land valt op, want zijn kosten tellen voor geen enkel
-  land. De kaart "Per land" zet per land het geplande en bestede bedrag naast de omzet van vorig
+  land. De kaart "Budget per land tegenover omzet en potentieel" toont eerst de actieve markten, dan
+  de te verkennen landen, en zet per land het geplande en bestede bedrag naast de omzet van vorig
   jaar en de omzettarget van het gekozen jaar, met de groei en marketing als aandeel van de
-  target. Omzet en target vul je daar per land in (`MarketRevenue`, één record per jaar en land).
+  target. Kosten van items die alleen andere landen raken (zoals GIRP in Sofia) tellen onder
+  "Internationaal of geen land". Omzet en target vul je daar per land in (`MarketRevenue`, één record per jaar en land).
   De omzet 2024–2026 en de targets 2027–2029 van het budgetoverzicht van november 2026 zitten in
   de startinhoud. Naast elk land staat zijn potentieel en welk % daarvan de omzet en de target
   halen (`src/data/potential.ts`): aantal apotheken × potentieel per apotheek, afgeleid van
   België (omzet ÷ apotheken ÷ 90%) en geïndexeerd zoals de targets. Apotheekcijfers: SIRIUS
   Insight (BE, jan 2026), Ordre des pharmaciens (FR, jan 2026), ABDA (DE, sep 2026), Christie &
-  Co (GB, mrt 2026), Pharmacy Guild (AU, jun 2025), NCPA/IQVIA (US, jul 2026), PGEU country
+  Co (GB, mrt 2026), Pharmacy Guild (AU, jun 2025), NCPA/IQVIA (US, jul 2026), NAPRA (CA, jan 2026: 10.152
+  openbare apotheken plus de 1.920 in Québec die NAPRA apart vermeldt), PGEU country
   profiles (overige, 2025); Tsjechië nog uit de analyse van 2023.
   De beslissing bij een beurs bepaalt een ingeschat bedrag (`eventEstimate` in
   `src/data/budget.ts`): als exposant € 20.000 in Europa en € 30.000 daarbuiten; als bezoeker
@@ -203,9 +208,11 @@ tekst hebben.
 
 De outbound naar groothandels en labo's in Europa (thema "Outbound Europa: groothandels en
 labo's", `src/data/seed-outbound.ts`) volgt de CRM-databank in CRM-business-medimapper en heeft
-als doel demo's van Medipim. Er zijn vier golven: nationale groothandels (GIRP) in januari,
-ketens in maart, landen zonder vereniging eind mei (na GIRP) en labo's in oktober (na de
-najaarsbeurzen). Elke golf heeft een eerste
+als doel demo's van Medipim. Er zijn drie golven, alleen in de actieve en te verkennen markten:
+nationale groothandels (GIRP) in januari, ketens in maart en labo's in oktober (na de
+najaarsbeurzen). De golf naar landen zonder vereniging (Zwitserland, Denemarken, Cyprus, Malta,
+Litouwen, Slovenië, Luxemburg en Finland) viel weg; Luxemburg zit al in de eerste golf. Een
+browser met oudere startinhoud krijgt dat eenmalig (`focusOutbound`). Elke golf heeft een eerste
 mail met een LinkedIn-connectie, een tweede mail twee weken later, een belronde en LinkedIn Ads op
 de bedrijvenlijst (€2.000 per golf, een inschatting). De eerste mail draagt de Bizzy-credits om
 masterdata-, e-commerce- en marketingcontacten te verrijken (€500 per golf, €1.500 voor de labo's).

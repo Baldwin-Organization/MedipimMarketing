@@ -290,11 +290,16 @@ function CountryCard({ year }: { year: number }) {
             </tr>
           </thead>
           <tbody>
-            {rows.map((r) => (
-              <tr key={r.country}>
+            {rows.map((r, n) => (
+              <Fragment key={r.country}>
+                {r.group !== rows[n - 1]?.group && (
+                  <tr className="mc-country-group">
+                    <th colSpan={9} scope="colgroup">{t.budget.countryGroups[r.group]}</th>
+                  </tr>
+                )}
+              <tr>
                 <td>
                   <span className="mc-budget-line">{countryName(r.country)}</span>
-                  {!isExistingMarket(r.country) && <span className="mc-budget-line-hint">{t.budget.newMarket}</span>}
                 </td>
                 <td className="mc-num">{r.planned ? euro(r.planned) : <span className="mc-muted">–</span>}</td>
                 <td className="mc-num">{r.actual ? euro(r.actual) : <span className="mc-muted">–</span>}</td>
@@ -317,6 +322,7 @@ function CountryCard({ year }: { year: number }) {
                 <td className="mc-num"><Reach {...r} /></td>
                 <td className="mc-num">{share(r.planned, r.target)}</td>
               </tr>
+              </Fragment>
             ))}
             {(none.planned > 0 || none.actual > 0) && (
               <tr data-unassigned>
