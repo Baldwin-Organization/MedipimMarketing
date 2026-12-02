@@ -7,9 +7,9 @@ export const AGENCY_SHARE = 0.1;
 const BUDGET_2027: Record<BudgetLine, number> = {
   beurzen_exposant: 60000,
   beurzen_bezoeker: 22000,
-  email: 12350,
+  email: 5000,
   linkedin: 14820,
-  google: 16470,
+  google: 23820,
   vakmedia: 16470,
   lidmaatschappen: 8240,
   chatgpt: 9880,

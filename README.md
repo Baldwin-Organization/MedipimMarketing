@@ -89,13 +89,14 @@ De interface is tweetalig (Nederlands en Engels, te wisselen onderaan de zijbalk
   mix. De startinhoud bevat 28 ideeën, waaronder de ideeën van het team van november 2026.
 - **Budget**: per jaar een budget per budgetpost (beurzen als exposant, beurzen als bezoeker,
   e-mailmarketing, LinkedIn, Google Ads, vakmedia en gezamenlijke campagnes, lidmaatschappen,
-  ChatGPT Ads, reserve), tegenover het geplande en werkelijk bestede bedrag van de items (elk
+  sectorpartnerschappen en sponsoring, ChatGPT Ads, servicekost marketingbureau, reserve); de
+  posten staan standaard ingeklapt, tegenover het geplande en werkelijk bestede bedrag van de items (elk
   item heeft de velden "Gepland" en "Werkelijk besteed", excl. btw). Een item valt automatisch
   onder een post volgens soort, kanaal en deelname (`autoBudgetLine` in `src/data/budget.ts`);
   in het formulier kun je een andere post kiezen. Bedragen die onder geen post vallen, staan
   apart als "Niet toegewezen". Met opsplitsing per kwartaal, doelgroep en markt (bestaand of
   nieuw) en de grootste posten. Kosten tellen in het jaar en kwartaal van de startdatum. Het
-  budget 2027 (€ 189.294, waarvan € 18.929 servicekost voor het marketingbureau: 10% van het totaal, dus geen bedrag bovenop) zit in de startinhoud. Die servicekost komt evenredig uit e-mail, LinkedIn, Google, vakmedia, lidmaatschappen, ChatGPT en de reserve; de beurzen blijven gelijk. Bij elk item in de budgettabel staan de
+  budget 2027 (€ 189.294, waarvan € 18.929 servicekost voor het marketingbureau: 10% van het totaal, dus geen bedrag bovenop) zit in de startinhoud. Die servicekost komt evenredig uit e-mail, LinkedIn, Google, vakmedia, lidmaatschappen, ChatGPT en de reserve; de beurzen blijven gelijk. Daarna ging € 7.350 van e-mail (nu € 5.000) naar Google Ads (nu € 23.820). De servicekost staat als gepland item "Servicekost marketingbureau 2027" (kanaal Marketingbureau) onder zijn post. Bij elk item in de budgettabel staan de
   doelgroepen en landen; een item zonder land valt op, want zijn kosten tellen voor geen enkel
   land. De kaart "Per land" zet per land het geplande en bestede bedrag naast de omzet van vorig
   jaar en de omzettarget van het gekozen jaar, met de groei en marketing als aandeel van de
@@ -180,8 +181,9 @@ De publicaties starten in de week van 14 december 2026, de voorbereiding een pro
 eerder, vanaf maandag 30 november: geen to do valt vroeger. De Google-retargeting (alle negen
 markten) wordt begin december opgezet en gaat live op 17 december. Die opstart is een apart
 item met de opzet-to-do's en € 600 voor de twee weken in december; de campagne zelf loopt van
-1 januari tot eind 2027 met het volledige Google-budget van € 16.470, zodat die kosten in 2027
-tellen. De wekelijkse posts op de
+1 januari tot eind 2027 met € 16.470 van het Google-budget, zodat die kosten in 2027
+tellen. Daarnaast lopen twee zoekcampagnes tot eind 2027 (`src/data/seed-budget.ts`): voor
+producenten en merken vanaf 1 februari (€ 4.350) en voor softwarehuizen vanaf 1 maart (€ 3.000). De wekelijkse posts op de
 Medipim-pagina beginnen op 15 december. De drie vervolgposts over de nieuwe UX (rondleiding, drie
 dingen die je misschien nog niet zag, vraag van sales) staan als idee zonder datum. Een browser
 met oudere startinhoud verschuift eenmalig mee, behalve items die iemand al verplaatste.

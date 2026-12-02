@@ -31,6 +31,7 @@ const CAMPAIGN_LINES: Record<string, BudgetLine> = {
   'Google Ads': 'google',
   'ChatGPT Ads': 'chatgpt',
   'Gezamenlijke campagne': 'vakmedia',
+  Marketingbureau: 'agency',
 };
 
 /** The line an item's costs count against when nobody picked one: follows from type, channel and participation. */

@@ -24,17 +24,17 @@ function RouteBoundary({ children }: { children: ReactNode }) {
   return <ErrorBoundary key={useLocation().pathname}>{children}</ErrorBoundary>;
 }
 
-/** Dashboard and the brand first, then the work that carries it, then the money and what it brings, then who we reach; `group` starts a new block. */
+/** Dashboard, budget and the brand first, then the work that carries it, then what it brings, then who we reach; `group` starts a new block. */
 const NAV: { to: string; key: keyof typeof t.app.nav; icon: IconName; group?: true }[] = [
   { to: '/dashboard', key: 'dashboard', icon: 'space_dashboard' },
+  { to: '/budget', key: 'budget', icon: 'payments' },
   { to: '/merk', key: 'brand', icon: 'verified' },
   { to: '/kalender', key: 'calendar', icon: 'calendar_month', group: true },
   { to: '/content', key: 'content', icon: 'lightbulb' },
   { to: '/campagnes', key: 'campaigns', icon: 'ads_click' },
   { to: '/beurzen', key: 'events', icon: 'storefront' },
   { to: '/pr', key: 'pr', icon: 'article' },
-  { to: '/budget', key: 'budget', icon: 'payments', group: true },
-  { to: '/impact', key: 'impact', icon: 'insights' },
+  { to: '/impact', key: 'impact', icon: 'insights', group: true },
   { to: '/prospects', key: 'prospects', icon: 'contact_mail', group: true },
 ];
 

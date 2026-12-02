@@ -31,12 +31,9 @@ export function BudgetView() {
   const itemsOf = (line: BudgetLine) => store.items
     .filter((i) => yearOf(i) === year && budgetLineOf(i) === line)
     .sort((a, b) => a.date.localeCompare(b.date));
-  // Until someone folds a line open or shut, the lines with amounts are open.
-  const [toggled, setToggled] = useState<Set<BudgetLine> | null>(null);
-  const isOpen = (line: BudgetLine) => toggled
-    ? toggled.has(line)
-    : itemsOf(line).some((i) => i.budgetPlanned || i.budgetActual);
-  const toggle = (line: BudgetLine) => setToggled(new Set(BUDGET_LINES.filter((l) => (l === line ? !isOpen(l) : isOpen(l)))));
+  const [open, setOpen] = useState<Set<BudgetLine>>(() => new Set());
+  const isOpen = (line: BudgetLine) => open.has(line);
+  const toggle = (line: BudgetLine) => setOpen(new Set(BUDGET_LINES.filter((l) => (l === line ? !isOpen(l) : isOpen(l)))));
 
   const audiences = byAudience(store.items, year);
   const markets = byMarket(store.items, year);

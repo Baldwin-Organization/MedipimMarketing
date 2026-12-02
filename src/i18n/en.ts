@@ -80,7 +80,7 @@ export const en: Dict = {
     linkedin: { label: 'LinkedIn ads and targeted messages', hint: 'LinkedIn Ads campaigns and social posts with an amount' },
     google: { label: 'Google Ads and remarketing', hint: 'Campaigns on Google Ads' },
     vakmedia: { label: 'Trade media and joint campaigns', hint: 'PR & trade media and joint campaigns' },
-    lidmaatschappen: { label: 'Memberships and industry partnerships', hint: 'Such as GIRP · pick this line on an action' },
+    lidmaatschappen: { label: 'Memberships, industry partnerships and sponsorships', hint: 'Such as GIRP or a sponsorship package · pick this line on an action' },
     chatgpt: { label: 'ChatGPT Ads', hint: 'Campaigns on ChatGPT Ads' },
     agency: { label: 'Marketing agency service fee', hint: '10% of the total budget, within that budget' },
     reserve: { label: 'Reserve', hint: 'To adjust during the year' },
@@ -110,6 +110,7 @@ export const en: Dict = {
     Vakartikel: 'Trade article',
     Opiniestuk: 'Opinion piece',
     'Gezamenlijke campagne': 'Joint campaign',
+    Marketingbureau: 'Marketing agency',
   },
 
   todoTitles: {
@@ -248,7 +249,7 @@ export const en: Dict = {
         vakmedia: 'PR and trade media',
         google: 'Google Ads',
         chatgpt: 'ChatGPT Ads',
-        lidmaatschappen: 'Memberships',
+        lidmaatschappen: 'Memberships and sponsorships',
       },
       targets: { apotheken: 'Pharmacies', merken: 'Brands', groothandels: 'Wholesalers', softwarebouwers: 'Software builders' },
       channelCount: (n) => `${n} ${n === 1 ? 'channel' : 'channels'}`,

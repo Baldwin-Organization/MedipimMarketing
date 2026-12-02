@@ -701,7 +701,8 @@ describe('team roles', () => {
     expect(owners('Outbound-sequentie', 'Contacten verrijken in Bizzy: masterdata, e-commerce en marketing')).toEqual(['Maarten']);
     expect(owners('Outbound-sequentie', 'Mail schrijven en vertalen')).toEqual(['Nele']);
     expect(owners('LinkedIn Ads', 'Matched audience uploaden en advertenties starten')).toEqual(['Ioana']);
-    expect(data.items.filter((i) => i.type === 'campaign').every((i) => i.owner === 'Ioana')).toBe(true);
+    expect(data.items.filter((i) => i.type === 'campaign' && i.channel !== 'Marketingbureau').every((i) => i.owner === 'Ioana')).toBe(true);
+    expect(data.items.find((i) => i.channel === 'Marketingbureau')?.owner).toBe('Maarten');
     expect(data.todos.filter((t) => t.title === 'Registreren en ticket kopen').every((t) => !t.owner)).toBe(true);
     expect(teamChanges(data)).toEqual({ items: [], todos: [] });
   });
