@@ -10,7 +10,8 @@ import { StatusPill, TypeBadge } from './ui';
 export function periodText(item: Item): string {
   const end = item.endDate ?? item.date;
   if (end === item.date) return fmt(item.date, 'EEEEEE d MMM yyyy');
-  return `${fmt(item.date, 'd MMM')} – ${fmt(end, 'd MMM yyyy')}`;
+  const sameYear = item.date.slice(0, 4) === end.slice(0, 4);
+  return `${fmt(item.date, sameYear ? 'd MMM' : 'd MMM yyyy')} – ${fmt(end, 'd MMM yyyy')}`;
 }
 
 /** Share of the period that has passed, 0–1. */

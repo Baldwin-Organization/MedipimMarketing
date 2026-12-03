@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { GOOGLE_ADS } from './seed-google';
-import { EXHIBITOR_BUDGET, addBudgetAndContent, agencyBudgets, agencyWithinBudget, addEvents, addVisits, addSeedTranslations, buildSeed, distributorPays, droppedEvents, duplicateEvents, eventsNotGoing, exhibitorBudgets, markExhibitors, markVisitors, addRetargeting, estimateEventBudgets, markViaMeditech, meditechAttends, reestimateVisits, mailLanguages, offHolidays, productionWeeks, removeMedimapper, retargetingInAllMarkets, splitRetargeting, teamChanges, startMidDecember, visitVital } from './seed';
+import { EXHIBITOR_BUDGET, addBudgetAndContent, agencyBudgets, agencyWithinBudget, addEvents, addVisits, addSeedTranslations, buildSeed, distributorPays, droppedEvents, duplicateEvents, eventsNotGoing, exhibitorBudgets, googleFromDecember, markExhibitors, markVisitors, addRetargeting, estimateEventBudgets, markViaMeditech, meditechAttends, reestimateVisits, mailLanguages, offHolidays, productionWeeks, removeMedimapper, retargetingInAllMarkets, splitRetargeting, teamChanges, startMidDecember, visitVital } from './seed';
 import { beforeWeekend, daysBetween, shiftIso } from './dates';
 import { PREVIOUS_OFFSETS } from './templates';
 import { HOLIDAYS } from './dates';
@@ -235,43 +235,67 @@ describe('Google retargeting campaign', () => {
 
   const googleAds = (items: Item[]) => items.filter((i) => i.type === 'campaign' && i.channel === 'Google Ads');
 
-  it('runs on Google Ads in the nine markets with the whole Google budget in 2027, after a set-up in December', () => {
+  const retargetingOf = (items: Item[]) => items.find((i) => i.title === 'Google retargeting websitebezoekers (9 markten)')!;
+
+  it('runs on Google Ads in the nine markets from 7 December 2026, with its costs in 2027', () => {
     const data = build();
-    const [setup, campaign] = googleAds(data.items);
+    expect(googleAds(data.items).filter((i) => i.title.startsWith('Google retargeting'))).toHaveLength(1);
+    const campaign = retargetingOf(data.items);
     const markets = { countries: ['BE', 'FR', 'DE', 'GB', 'LU', 'AT', 'ES', 'US', 'AU'], languages: ['nl', 'fr', 'de', 'en', 'es'], status: 'gepland', owner: 'Ioana' };
-    expect(setup).toMatchObject({ ...markets, date: '2026-12-07', endDate: '2026-12-23', budgetPlanned: 600 });
-    expect(campaign).toMatchObject({ ...markets, date: '2027-01-04', endDate: '2027-12-31', budgetPlanned: 4000 });
-    expect(campaign.translations?.en?.title && setup.translations?.en?.title).toBeTruthy();
-    const todos = data.todos.filter((t) => t.itemId === setup.id);
-    expect(todos).toHaveLength(4);
-    expect(todos.every((t) => t.translations?.en?.title && t.dueDate <= setup.date)).toBe(true);
-    expect(data.todos.filter((t) => t.itemId === campaign.id).map((t) => [t.title, t.dueDate, t.owner])).toEqual([['Tussentijdse evaluatie en bijsturen', '2027-01-15', 'Ioana']]);
+    expect(campaign).toMatchObject({ ...markets, date: '2026-12-07', endDate: '2027-12-31', budgetYear: 2027, budgetPlanned: 4000 });
+    expect(campaign.translations?.en?.title).toBeTruthy();
+    const todos = data.todos.filter((t) => t.itemId === campaign.id);
+    expect(todos.map((t) => [t.title, t.dueDate]).sort()).toEqual([
+      ['Advertenties maken per taal (NL, FR, DE, EN, ES)', '2026-12-03'],
+      ['Frequentielimiet instellen en campagne starten', '2026-12-07'],
+      ['Google-tag en Consent Mode v2 nakijken op medipim.com', '2026-12-01'],
+      ['Remarketingdoelgroep per markt aanmaken', '2026-12-02'],
+      ['Tussentijdse evaluatie en bijsturen', '2027-01-15'],
+    ]);
+    expect(todos.every((t) => t.translations?.en?.title && t.offsetDays === daysBetween(campaign.date, t.dueDate))).toBe(true);
   });
 
   it('splits a campaign seeded with the whole budget from 17 December, once, keeping the set-up to-dos', () => {
     const data = build();
     expect(splitRetargeting(data, () => 'x')).toEqual({ items: [], todos: [] });
-    const [setup, campaign] = googleAds(data.items);
-    const older = { ...campaign, id: setup.id, date: '2026-12-17', budgetPlanned: 16470, createdAt: setup.createdAt };
-    const items = data.items.filter((i) => i.id !== campaign.id).map((i) => (i.id === setup.id ? older : i));
+    const { budgetYear: _, ...campaign } = retargetingOf(data.items);
+    const older = { ...campaign, date: '2026-12-17', budgetPlanned: 16470 };
+    const items = data.items.map((i) => (i.id === campaign.id ? older : i));
     let n = 0;
     const changes = splitRetargeting({ items }, () => `new${n++}`);
-    expect(changes.items.map((i) => [i.id, i.date, i.endDate, i.budgetPlanned])).toEqual([[setup.id, '2026-12-17', '2026-12-31', 600], ['new0', '2027-01-01', '2027-12-31', 16470]]);
-    expect(changes.items[0].title).toBe(setup.title);
+    expect(changes.items.map((i) => [i.id, i.date, i.endDate, i.budgetPlanned])).toEqual([[campaign.id, '2026-12-17', '2026-12-31', 600], ['new0', '2027-01-01', '2027-12-31', 16470]]);
+    expect(changes.items[0].title).toBe('Google retargeting websitebezoekers – opstart december 2026');
     expect(changes.todos.map((t) => [t.itemId, t.dueDate, t.owner])).toEqual([['new0', '2027-01-15', 'Ioana']]);
-    expect(splitRetargeting({ items: items.map((i) => (i.id === setup.id ? { ...older, budgetPlanned: 12000 } : i)) }, () => 'x').items).toEqual([]);
+    expect(splitRetargeting({ items: items.map((i) => (i.id === campaign.id ? { ...older, budgetPlanned: 12000 } : i)) }, () => 'x').items).toEqual([]);
   });
 
   it('moves older data from four markets to nine, once, keeping an amount someone entered', () => {
     const data = build();
     expect(retargetingInAllMarkets(data)).toEqual({ items: [], todos: [] });
-    const [campaign, { title }] = googleAds(data.items);
+    const campaign = retargetingOf(data.items);
+    const { title } = campaign;
     const older = { ...campaign, title: 'Google retargeting websitebezoekers (BE, FR, AU, DE)', countries: ['BE', 'FR', 'AU', 'DE'], budgetPlanned: 9000 };
     const todos = data.todos.map((t) => (t.itemId === campaign.id && t.title === 'Remarketingdoelgroep per markt aanmaken' ? { ...t, title: 'Remarketingdoelgroep per land aanmaken (BE, FR, AU, DE)' } : t));
     const changes = retargetingInAllMarkets({ items: data.items.map((i) => (i.id === campaign.id ? older : i)), todos });
     expect(changes.items.map((i) => [i.title, i.countries.length, i.budgetPlanned])).toEqual([[title, 9, 9000]]);
     expect(changes.todos.map((t) => t.title)).toEqual(['Remarketingdoelgroep per markt aanmaken']);
     expect(addRetargeting({ ...data, items: data.items.map((i) => (i.id === campaign.id ? older : i)) })).toEqual({});
+  });
+
+  it('takes over the December set-up, once, unless someone booked costs on it', () => {
+    const data = build();
+    const { budgetYear: _, ...campaign } = retargetingOf(data.items);
+    const before = (text = '') => text.replace(/ (Start op maandag|Starts on Monday) 7 December 2026.*$/i, '');
+    const older = { ...campaign, date: '2027-01-04', description: before(campaign.description), translations: { en: { ...campaign.translations?.en, description: before(campaign.translations?.en?.description) } } };
+    const setup = { ...older, id: 'setup', title: 'Google retargeting websitebezoekers – opstart december 2026', date: '2026-12-07', endDate: '2026-12-23', budgetPlanned: 600 };
+    const items = [...data.items.map((i) => (i.id === campaign.id ? older : i)), setup];
+    const todos = data.todos.map((t) => (t.itemId === campaign.id && t.title !== 'Tussentijdse evaluatie en bijsturen' ? { ...t, itemId: 'setup', offsetDays: 0 } : t));
+    const changes = googleFromDecember({ items, todos });
+    expect(changes.deleteItems).toEqual(['setup']);
+    expect(changes.items!.map((i) => [i.id, i.date, i.budgetYear, i.description, i.translations?.en?.description])).toEqual([[campaign.id, '2026-12-07', 2027, campaign.description, campaign.translations?.en?.description]]);
+    const shape = (t: Todo) => [t.itemId, t.title, t.dueDate, t.offsetDays];
+    expect(changes.todos!.map(shape).sort()).toEqual(data.todos.filter((t) => t.itemId === campaign.id).map(shape).sort());
+    expect(googleFromDecember({ items: items.map((i) => (i.id === 'setup' ? { ...i, budgetActual: 450 } : i)), todos }).deleteItems).toEqual([]);
   });
 
   it('is added once to data that predates it', () => {
@@ -320,9 +344,13 @@ describe('start in the week of 14 December 2026', () => {
     expect(early.filter((i) => sent.has(i.title)).every((i) => i.status === 'klaar' && !data.todos.some((t) => t.itemId === i.id))).toBe(true);
     expect(data.todos.every((t) => t.dueDate >= '2026-11-30')).toBe(true);
     expect(data.items.filter((i) => i.date < '2026-12-14' && i.channel === 'Google Ads').map((i) => [i.title, i.date]).sort()).toEqual([
-      ['Google Ads zoek- en merkcampagnes – start december 2026', '2026-12-07'],
+      ['Google Ads merkcampagne – Medipim (MP | ALL | Brand)', '2026-12-07'],
+      ['Google Ads zoekcampagne – Duitsland (MP | DE | Search)', '2026-12-07'],
+      ['Google Ads zoekcampagne – Frankrijk (MP | FR | Search)', '2026-12-07'],
+      ['Google Ads zoekcampagne – Oostenrijk (MP | AT | Search)', '2026-12-07'],
+      ['Google Ads zoekcampagne – Verenigd Koninkrijk (MP | UK | Search)', '2026-12-07'],
       ['Google Ads zoekcampagnes 2027 – opstart en evaluatie', '2026-12-03'],
-      ['Google retargeting websitebezoekers – opstart december 2026', '2026-12-07'],
+      ['Google retargeting websitebezoekers (9 markten)', '2026-12-07'],
     ]);
     expect(data.content.filter((p) => ['content-ux-tour', 'content-new-ux-highlights', 'content-new-ux-question'].includes(p.id)).every((p) => !p.month)).toBe(true);
   });

@@ -5,9 +5,16 @@ import { daysBetween } from './dates';
 import { INDEXATION, potentialOf, potentialPerPharmacy } from './potential';
 import type { Audience, Budget, BudgetLine, IsoDate, Item, MarketRevenue, Participation } from './types';
 
-/** An item's costs count in the year (and quarter) of its start date. */
-export const yearOf = (item: Item) => Number(item.date.slice(0, 4));
-export const quarterOf = (item: Item) => Math.floor((Number(item.date.slice(5, 7)) - 1) / 3) + 1;
+/**
+ * An item's costs count in the year (and quarter) of its start date, or in its budget year: the first quarter when it
+ * starts before that year, the last when after.
+ */
+export const yearOf = (item: Item) => item.budgetYear ?? Number(item.date.slice(0, 4));
+export function quarterOf(item: Item): number {
+  const started = Number(item.date.slice(0, 4));
+  if (yearOf(item) !== started) return yearOf(item) > started ? 1 : 4;
+  return Math.floor((Number(item.date.slice(5, 7)) - 1) / 3) + 1;
+}
 
 /** The current year, or next year when only that one has a budget yet. */
 export function budgetYear(budgets: Budget[], today: IsoDate): number {
