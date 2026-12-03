@@ -161,3 +161,98 @@ export function googleAds2027(data: { items: Item[] }, makeId: () => string): { 
   if (data.items.some((i) => i.campaign === GOOGLE_ADS)) return { items: [], todos: [], deleteItems };
   return { ...buildGoogleAds(makeId, new Date().toISOString()), deleteItems };
 }
+
+/** All Google campaigns start on Monday 7 December 2026, pause over Christmas and New Year and resume on Monday 4 January. */
+export const DECEMBER_START: IsoDate = '2026-12-07';
+export const PAUSE_FROM: IsoDate = '2026-12-24';
+export const RESUME: IsoDate = '2027-01-04';
+
+/** Where the seeded items and open to-dos move to for the December start, from the date they were seeded on. */
+const ITEM_MOVES: { from: IsoDate; to: IsoDate }[] = [
+  { from: '2026-12-14', to: '2026-12-03' },
+  { from: LAUNCH, to: RESUME },
+];
+/** `prep`: the step becomes preparation rather than distribution, now that it lies weeks before the campaign. */
+const TODO_MOVES: { title: string | RegExp; from: IsoDate; to: IsoDate; prep?: true }[] = [
+  { title: 'Google-tag, CMP en GA4 nakijken voor de zoekcampagnes', from: '2026-12-15', to: '2026-12-04' },
+  { title: /^Keyword Planner per markt/, from: '2027-01-08', to: '2026-12-04' },
+  { title: /^Advertenties en bestemmingen toetsen/, from: '2027-01-27', to: '2026-12-04' },
+  { title: 'Review van de gepauzeerde campagnes, advertenties en bestemmingen', from: '2027-01-29', to: '2026-12-04' },
+  { title: 'Klaar staande zoek- en merkcampagnes lanceren', from: LAUNCH, to: DECEMBER_START },
+  { title: /^Zoektermen nakijken/, from: '2027-02-05', to: '2026-12-10' },
+  { title: 'Advertentieteksten laten nalezen door een moedertaalspreker', from: '2027-01-22', to: '2026-12-04' },
+  { title: /^Campagne gepauzeerd bouwen/, from: '2027-01-27', to: '2026-12-04', prep: true },
+  { title: /^Oplossingspagina’s /, from: '2027-01-22', to: '2026-12-18' },
+];
+const PAUSE_STEPS: Step[] = [
+  { dueDate: '2026-12-23', nl: 'Alle Google-campagnes pauzeren van 24 december tot en met 3 januari', en: 'Pause all Google campaigns from 24 December to 3 January', owner: TEAM.advertenties, phase: 'verdelen' },
+  { dueDate: RESUME, nl: 'Alle Google-campagnes hervatten', en: 'Resume all Google campaigns', owner: TEAM.advertenties, phase: 'verdelen' },
+];
+const LAUNCH_DATE_TEXT = {
+  nl: ['lanceren op 1 februari', 'lanceren op maandag 7 december, pauzeren van 24 december tot en met 3 januari'],
+  en: ['launching on 1 February', 'launching on Monday 7 December, pausing from 24 December to 3 January'],
+};
+
+/** The search and brand campaigns from 7 to 23 December 2026, before the 2027 budget starts. */
+export const DECEMBER_BUDGET = 800;
+const DECEMBER_TEXT = {
+  title: 'Google Ads zoek- en merkcampagnes – start december 2026',
+  description: 'De vier zoekcampagnes (Frankrijk, Duitsland, Oostenrijk, VK) en de merkcampagne starten op maandag 7 december, met dezelfde instellingen als in 2027. Van 24 december tot en met 3 januari staan alle Google-campagnes op pauze; op maandag 4 januari lopen ze verder op het Google-budget van 2027. Het bedrag is de besteding van 7 tot 23 december aan de geplande dagbudgetten (ongeveer € 47 per dag samen), een inschatting.',
+  en: {
+    title: 'Google Ads search and brand campaigns – start December 2026',
+    description: 'The four search campaigns (France, Germany, Austria, UK) and the brand campaign start on Monday 7 December, with the same settings as in 2027. From 24 December to 3 January all Google campaigns are paused; on Monday 4 January they continue on the 2027 Google budget. The amount is the spend from 7 to 23 December at the planned daily budgets (about € 47 a day together), an estimate.',
+  },
+};
+
+const moveTo = (from: IsoDate) => ITEM_MOVES.find((m) => m.from === from)?.to;
+
+/**
+ * The December start for Google Ads 2027: the launch track and the 2027 campaigns move from their seeded dates, the open
+ * to-dos still on their seeded day come along, and the December item and pause to-dos are added once. Items and to-dos
+ * someone moved or finished stay.
+ */
+export function googleDecember(data: { items: Item[]; todos: Todo[] }, makeId: () => string, now = new Date().toISOString()): { items: Item[]; todos: Todo[] } {
+  const google = data.items.filter((i) => i.campaign === GOOGLE_ADS);
+  if (!google.length) return { items: [], todos: [] };
+  const items: Item[] = [];
+  const todos: Todo[] = [];
+  const launch = google.find((i) => i.title === LAUNCH_TEXT.title);
+  for (const item of google) {
+    const to = moveTo(item.date);
+    const isLaunch = item === launch;
+    const text = isLaunch && item.description.includes(LAUNCH_DATE_TEXT.nl[0]);
+    if (!to && !text) continue;
+    const en = item.translations?.en;
+    items.push({
+      ...item,
+      ...(to && { date: to }),
+      ...(text && { description: item.description.replace(LAUNCH_DATE_TEXT.nl[0], LAUNCH_DATE_TEXT.nl[1]) }),
+      ...(text && { translations: { ...item.translations, en: { ...en, description: en?.description?.replace(LAUNCH_DATE_TEXT.en[0], LAUNCH_DATE_TEXT.en[1]) } } }),
+      updatedAt: now,
+    });
+  }
+  const dateOf = (id: string) => (items.find((i) => i.id === id) ?? google.find((i) => i.id === id))!.date;
+  for (const t of data.todos.filter((t) => google.some((i) => i.id === t.itemId) && !t.done)) {
+    const move = TODO_MOVES.find((m) => (typeof m.title === 'string' ? t.title === m.title : m.title.test(t.title)) && t.dueDate === m.from);
+    const date = dateOf(t.itemId);
+    if (move) {
+      const { phase, ...rest } = t;
+      todos.push({ ...(move.prep ? rest : { ...rest, ...(phase && { phase }) }), dueDate: move.to, offsetDays: daysBetween(date, move.to) });
+    }
+    else if (items.some((i) => i.id === t.itemId && moveTo(google.find((g) => g.id === i.id)!.date))) todos.push({ ...t, offsetDays: daysBetween(date, t.dueDate) });
+  }
+  if (launch) {
+    const launchDate = dateOf(launch.id);
+    for (const s of PAUSE_STEPS.filter((s) => !data.todos.some((t) => t.itemId === launch.id && t.title === s.nl))) {
+      todos.push(stepTodo({ ...launch, date: launchDate }, s, makeId()));
+    }
+  }
+  if (!data.items.some((i) => i.title === DECEMBER_TEXT.title)) {
+    items.push({
+      ...base(now), id: makeId(), title: DECEMBER_TEXT.title, description: DECEMBER_TEXT.description, date: DECEMBER_START, endDate: '2026-12-23',
+      budgetPlanned: DECEMBER_BUDGET, audiences: AUDIENCES, countries: ['FR', 'DE', 'AT', 'GB'], languages: ['fr', 'de', 'en'],
+      translations: { en: { ...DECEMBER_TEXT.en, campaign: GOOGLE_ADS_EN } },
+    });
+  }
+  return { items, todos };
+}
