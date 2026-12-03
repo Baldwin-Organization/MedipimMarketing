@@ -8,7 +8,7 @@ import { addOutbound, buildOutbound, focusOutbound, outboundProduction, outbound
 import { AGENCY_SHARE, BUDGET_2027_AGENCY_ON_TOP, BUDGET_2027_AGENCY_WITHIN, SEED_BUDGETS, SEED_PILLARS, UX_LAUNCH_CONTENT_ID, academyLanguages, academyUpdate, buildSeedContent, contentIdeasUpdate, decemberFillUpdate, weeklyFillUpdate } from './seed-content';
 import { addPlacements, buildPlacements } from './seed-media';
 import { agencyFee, agencyWithoutFairs, emailToGoogle, searchCampaigns } from './seed-budget';
-import { REMARKETING_CEILING, buildGoogleAds, googleAds2027 } from './seed-google';
+import { DECEMBER_START, REMARKETING_CEILING, RESUME, buildGoogleAds, googleAds2027, googleDecember } from './seed-google';
 import { buildSentMailings } from './seed-sent';
 import { moveItem, scopeTodos } from './schedule';
 import { WEEKLY_CHANNEL, WEEKLY_FROM, scheduleWeekly } from './seed-weekly';
@@ -361,6 +361,7 @@ export const SEED_UPDATES: { key: string; apply: (data: Contents) => SeedChanges
       return { items: [...google.items, ...remarketingCeiling(data.items)], todos: google.todos, deleteItems: google.deleteItems };
     },
   },
+  { key: 'mc-seed-updates-48', apply: (data) => decemberStart(data, newId) },
 ];
 
 /** The agency's service fee for every year with a budget and no agency line yet, at its share of the other lines. */
@@ -758,9 +759,11 @@ export function buildSeed(makeId: () => string): Contents {
   const content = buildSeedContent(now);
   const weekly = scheduleWeekly({ items: planned, content, pillars: SEED_PILLARS }, makeId);
   const team = assignTeam({ items: mergeById(planned, weekly.items), todos: [...todos, ...retargeting.todos, ...google.todos, ...events.todos, ...outbound.todos, ...placements.todos, ...weekly.todos] });
+  const december = decemberStart(team, makeId, now);
+  const started = { items: mergeById(team.items, december.items), todos: mergeById(team.todos, december.todos) };
   return {
-    items: mergeById(team.items, boostPosts(team.items, now)),
-    todos: team.todos,
+    items: mergeById(started.items, boostPosts(started.items, now)),
+    todos: started.todos,
     budgets: SEED_BUDGETS,
     pillars: SEED_PILLARS,
     content: mergeById(content, weekly.content),
@@ -793,6 +796,44 @@ const RETARGETING_SHARE = {
     'Search campaigns in France, Germany, Austria and the UK and a brand campaign run next to it. The retargeting starts with a ceiling of € 4,000, if the audiences are large enough and the campaign delivers; first visitors of the B2B solution pages, excluding recent converters. More budget after the end-of-March review, based on incremental qualified leads.',
   ],
 };
+
+/** The retargeting set-up text before and after the December start. */
+const RETARGETING_DECEMBER = {
+  nl: [['live op 17 december', 'live op maandag 7 december, met een pauze van 24 december tot en met 3 januari'], ['Vanaf 1 januari', 'Vanaf 4 januari']],
+  en: [['live on 17 December', 'live on Monday 7 December, with a pause from 24 December to 3 January'], ['From 1 January', 'From 4 January']],
+};
+const replaceAll = (text: string | undefined, pairs: string[][]) => pairs.reduce((s, [from, to]) => s?.replace(from, to), text);
+
+/**
+ * All Google campaigns from Monday 7 December 2026, paused from 24 December to 3 January: the retargeting set-up and the
+ * 2027 retargeting move, and so does Google Ads 2027 (`googleDecember`). Items someone moved stay; so do open to-dos
+ * someone moved, and finished ones.
+ */
+export function decemberStart(data: Pick<Contents, 'items' | 'todos'>, makeId: () => string, now = new Date().toISOString()): Pick<Contents, 'items' | 'todos'> {
+  const google = googleDecember(data, makeId, now);
+  const items: Item[] = [];
+  const todos: Todo[] = [];
+  const setups = data.items.filter((i) => i.type === 'campaign' && i.title === RETARGETING_SETUP_TEXT.title && i.date === RETARGETING_START);
+  const campaigns = data.items.filter((i) => i.type === 'campaign' && i.title === RETARGETING_TITLE && i.date === RETARGETING_YEAR_START);
+  for (const i of setups) {
+    items.push({
+      ...i,
+      date: DECEMBER_START,
+      ...(i.endDate === '2026-12-31' && { endDate: '2026-12-23' }),
+      description: replaceAll(i.description, RETARGETING_DECEMBER.nl)!,
+      translations: { ...i.translations, en: { ...i.translations?.en, description: replaceAll(i.translations?.en?.description, RETARGETING_DECEMBER.en) } },
+      updatedAt: now,
+    });
+  }
+  for (const i of campaigns) items.push({ ...i, date: RESUME, updatedAt: now });
+  for (const t of data.todos.filter((t) => items.some((i) => i.id === t.itemId))) {
+    const item = items.find((i) => i.id === t.itemId)!;
+    const starts = !t.done && t.title === 'Frequentielimiet instellen en campagne starten' && t.dueDate === RETARGETING_START;
+    const dueDate = starts ? DECEMBER_START : t.dueDate;
+    todos.push({ ...t, dueDate, offsetDays: daysBetween(item.date, dueDate) });
+  }
+  return { items: [...google.items, ...items], todos: [...google.todos, ...todos] };
+}
 
 /** The 2027 retargeting at its first ceiling next to the Google Ads 2027 search campaigns, while it still holds the earlier amount and text. */
 export function remarketingCeiling(items: Item[], now = new Date().toISOString()): Item[] {

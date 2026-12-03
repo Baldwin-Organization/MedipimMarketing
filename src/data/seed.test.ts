@@ -239,8 +239,8 @@ describe('Google retargeting campaign', () => {
     const data = build();
     const [setup, campaign] = googleAds(data.items);
     const markets = { countries: ['BE', 'FR', 'DE', 'GB', 'LU', 'AT', 'ES', 'US', 'AU'], languages: ['nl', 'fr', 'de', 'en', 'es'], status: 'gepland', owner: 'Ioana' };
-    expect(setup).toMatchObject({ ...markets, date: '2026-12-17', endDate: '2026-12-31', budgetPlanned: 600 });
-    expect(campaign).toMatchObject({ ...markets, date: '2027-01-01', endDate: '2027-12-31', budgetPlanned: 4000 });
+    expect(setup).toMatchObject({ ...markets, date: '2026-12-07', endDate: '2026-12-23', budgetPlanned: 600 });
+    expect(campaign).toMatchObject({ ...markets, date: '2027-01-04', endDate: '2027-12-31', budgetPlanned: 4000 });
     expect(campaign.translations?.en?.title && setup.translations?.en?.title).toBeTruthy();
     const todos = data.todos.filter((t) => t.itemId === setup.id);
     expect(todos).toHaveLength(4);
@@ -315,10 +315,15 @@ describe('start in the week of 14 December 2026', () => {
   it('plans nothing before 14 December but the announcement and the mailings that went out, and no to-do before the first production week', () => {
     const data = build();
     const sent = new Set(SENT_MAILINGS.map((m) => m.nl.title));
-    const early = data.items.filter((i) => i.date < '2026-12-14');
+    const early = data.items.filter((i) => i.date < '2026-12-14' && i.channel !== 'Google Ads');
     expect(early.filter((i) => !sent.has(i.title)).map((i) => [i.title, i.date, i.status])).toEqual([['Aankondiging nieuwe UX Belgisch platform', '2026-11-23', 'klaar']]);
     expect(early.filter((i) => sent.has(i.title)).every((i) => i.status === 'klaar' && !data.todos.some((t) => t.itemId === i.id))).toBe(true);
     expect(data.todos.every((t) => t.dueDate >= '2026-11-30')).toBe(true);
+    expect(data.items.filter((i) => i.date < '2026-12-14' && i.channel === 'Google Ads').map((i) => [i.title, i.date]).sort()).toEqual([
+      ['Google Ads zoek- en merkcampagnes – start december 2026', '2026-12-07'],
+      ['Google Ads zoekcampagnes 2027 – opstart en evaluatie', '2026-12-03'],
+      ['Google retargeting websitebezoekers – opstart december 2026', '2026-12-07'],
+    ]);
     expect(data.content.filter((p) => ['content-ux-tour', 'content-new-ux-highlights', 'content-new-ux-question'].includes(p.id)).every((p) => !p.month)).toBe(true);
   });
 
