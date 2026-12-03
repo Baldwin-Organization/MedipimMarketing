@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { byLine } from './budget';
-import { buildSeed, rebalance2027 } from './seed';
+import { buildSeed, rebalance2027, remarketingCeiling } from './seed';
+import { GOOGLE_ADS, googleAds2027 } from './seed-google';
 import { SEARCH_CAMPAIGNS, agencyFeeFor, agencyWithoutFairs, spread } from './seed-budget';
 import { BUDGET_2027_AGENCY_WITHIN, SEED_BUDGETS } from './seed-content';
 import type { Budget, Item } from './types';
@@ -10,7 +11,7 @@ const line = (data: { items: Item[]; budgets: Budget[] }, l: string) => byLine(d
 const amounts = (budgets: Budget[]) => Object.fromEntries(budgets.filter((b) => b.year === 2027).map((b) => [b.line, b.amount]));
 
 describe('2027 budget plan', () => {
-  it('plans Google with retargeting and two search campaigns, and the agency fee at 10% without the fairs, in the seed', () => {
+  it('plans Google Ads 2027 as reviewed, and the agency fee at 10% without the fairs, in the seed', () => {
     const data = seed();
     expect(amounts(data.budgets)).toEqual({
       beurzen_exposant: 60000, beurzen_bezoeker: 22000, email: 5524, linkedin: 16373, google: 26317, vakmedia: 18196,
@@ -18,15 +19,23 @@ describe('2027 budget plan', () => {
     });
     expect(data.budgets.reduce((n, b) => n + b.amount, 0)).toBe(189294);
     expect(agencyFeeFor(data.budgets, 2027)).toBe(10729);
-    expect(line(data, 'google')).toMatchObject({ budget: 26317, planned: 23820 });
+    expect(line(data, 'google')).toMatchObject({ budget: 26317, planned: 21100 });
     expect(line(data, 'agency')).toMatchObject({ budget: 10729, planned: 10729 });
-    const search = data.items.filter((i) => SEARCH_CAMPAIGNS.some((c) => c.title === i.title));
-    expect(search.map((i) => [i.title, i.budgetPlanned, i.owner])).toEqual([
-      ['Google Ads zoekcampagne – producenten en merken', 4350, 'Ioana'],
-      ['Google Ads zoekcampagne – softwarehuizen', 3000, 'Ioana'],
+    expect(data.items.some((i) => SEARCH_CAMPAIGNS.some((c) => c.title === i.title))).toBe(false);
+    const google = data.items.filter((i) => i.campaign === GOOGLE_ADS);
+    expect(google.map((i) => [i.title.replace(/^.*\((MP \|.*)\)$/, '$1'), i.budgetPlanned, i.countries.join(), i.owner])).toEqual([
+      ['Google Ads zoekcampagnes 2027 – opstart en evaluatie', undefined, 'FR,DE,AT,GB', 'Ioana'],
+      ['MP | FR | Search', 5500, 'FR', 'Ioana'],
+      ['MP | DE | Search', 4500, 'DE', 'Ioana'],
+      ['MP | AT | Search', 2000, 'AT', 'Ioana'],
+      ['MP | UK | Search', 4500, 'GB', 'Ioana'],
+      ['MP | ALL | Brand', 600, 'BE,FR,DE,GB,LU,AT,ES,US,AU', 'Ioana'],
     ]);
-    expect(search.every((i) => data.todos.some((t) => t.itemId === i.id))).toBe(true);
-    expect(data.items.find((i) => i.title.startsWith('Google retargeting websitebezoekers (9'))!.description).toContain('Daarnaast lopen zoekcampagnes');
+    expect(google.filter((i) => i.countries.length === 1).every((i) => i.date === '2027-02-01' && data.todos.filter((t) => t.itemId === i.id).length === 3)).toBe(true);
+    expect(data.todos.filter((t) => t.itemId === google[0].id).map((t) => t.owner)).toContain('Maarten');
+    const retargeting = data.items.find((i) => i.title.startsWith('Google retargeting websitebezoekers (9'))!;
+    expect(retargeting.budgetPlanned).toBe(4000);
+    expect(retargeting.description).toContain('plafond van € 4.000');
     expect(data.items.find((i) => i.channel === 'Marketingbureau')!.description).toContain('zonder de beurzen');
   });
 
@@ -38,12 +47,17 @@ describe('2027 budget plan', () => {
 
   it('brings older data to the seeded plan once, keeping amounts someone changed', () => {
     const fresh = seed();
-    const added = new Set(fresh.items.filter((i) => SEARCH_CAMPAIGNS.some((c) => c.title === i.title) || i.channel === 'Marketingbureau').map((i) => i.id));
+    const added = new Set(fresh.items.filter((i) => i.campaign === GOOGLE_ADS || i.channel === 'Marketingbureau').map((i) => i.id));
     const retargeting = fresh.items.find((i) => i.title.startsWith('Google retargeting websitebezoekers (9'))!;
     const agencyItem = fresh.items.find((i) => i.channel === 'Marketingbureau')!;
     const older = {
       items: fresh.items.filter((i) => !added.has(i.id)).map((i) => (i.id === retargeting.id
-        ? { ...i, description: i.description.replace(/Daarnaast lopen .*? van het Google-budget\./, 'Het is de enige Google-campagne en krijgt het volledige Google-budget.') }
+        ? {
+          ...i,
+          budgetPlanned: 16470,
+          description: i.description.replace(/Daarnaast lopen .*?gekwalificeerde leads\./, 'Het is de enige Google-campagne en krijgt het volledige Google-budget.'),
+          translations: { ...i.translations, en: { ...i.translations?.en, description: i.translations?.en?.description?.replace(/Search campaigns in .*?qualified leads\./, 'It is the only Google campaign and gets the whole Google budget.') } },
+        }
         : i)),
       todos: fresh.todos.filter((t) => !added.has(t.itemId)),
       budgets: fresh.budgets.map((b) => ({ ...b, amount: b.line === 'agency' ? 18929 : BUDGET_2027_AGENCY_WITHIN[b.line] ?? b.amount })),
@@ -53,7 +67,7 @@ describe('2027 budget plan', () => {
     const first = rebalance2027(older, () => `m${m++}`);
     expect(first.budgets!.map((b) => [b.line, b.amount])).toEqual([['email', 5000], ['google', 23820]]);
     expect(first.items!.map((i) => i.title)).toEqual([...SEARCH_CAMPAIGNS.map((c) => c.title), retargeting.title, agencyItem.title]);
-    expect(first.items!.find((i) => i.id === retargeting.id)!.description).toBe(retargeting.description);
+    expect(first.items!.find((i) => i.id === retargeting.id)!.description).toContain('Daarnaast lopen zoekcampagnes voor producenten en softwarehuizen');
 
     const merge = <T extends { id: string }>(base: T[], changes: T[]) => [...base.filter((b) => !changes.some((c) => c.id === b.id)), ...changes];
     const middle = { items: merge(older.items, first.items!), todos: [...older.todos, ...first.todos!], budgets: merge(older.budgets, first.budgets!) };
@@ -65,6 +79,20 @@ describe('2027 budget plan', () => {
     expect(fee.translations?.en?.description).toBe(agencyItem.translations?.en?.description);
 
     expect(rebalance2027(after, () => 'x')).toEqual({ budgets: [], items: [], todos: [] });
+
+    let g = 0;
+    const third = googleAds2027(after, () => `g${g++}`);
+    expect(third.deleteItems).toHaveLength(2);
+    const ceiling = remarketingCeiling(after.items);
+    const final = { items: merge(after.items.filter((i) => !third.deleteItems.includes(i.id)), [...third.items, ...ceiling]), budgets: after.budgets };
+    const shape = (i: Item) => `${i.title}|${i.budgetPlanned ?? ''}|${i.countries.join()}`;
+    expect(final.items.filter((i) => i.campaign === GOOGLE_ADS).map(shape)).toEqual(fresh.items.filter((i) => i.campaign === GOOGLE_ADS).map(shape));
+    const finalRetargeting = final.items.find((i) => i.id === retargeting.id)!;
+    expect([finalRetargeting.budgetPlanned, finalRetargeting.description, finalRetargeting.translations?.en?.description]).toEqual([4000, retargeting.description, retargeting.translations?.en?.description]);
+    expect(line(final, 'google')).toMatchObject(line(fresh, 'google'));
+    expect(googleAds2027(final, () => 'x')).toEqual({ items: [], todos: [], deleteItems: [] });
+    expect(remarketingCeiling(final.items)).toEqual([]);
+    expect(remarketingCeiling(final.items.map((i) => (i.id === retargeting.id ? { ...i, budgetPlanned: 7000 } : i)))).toEqual([]);
     expect(agencyWithoutFairs(after)).toEqual({ budgets: [], items: [] });
 
     const editedFee = { ...middle, budgets: middle.budgets.map((b) => (b.line === 'agency' ? { ...b, amount: 15000 } : b)) };

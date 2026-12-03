@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { GOOGLE_ADS } from './seed-google';
 import { buildSeed } from './seed';
 import { planEvents } from './seed-events';
 import { OUTBOUND } from './seed-outbound';
@@ -10,7 +11,7 @@ const build = () => { let n = 0; return buildSeed(() => `id${n++}`); };
 describe('event planning', () => {
   it('plans posts and preparation for the three stands and the five visits, and nothing else', () => {
     const data = build();
-    const grouped = new Set(data.items.filter((i) => i.type !== 'event' && i.campaign && !['Nieuwe UX Belgisch platform', 'Medipim Academy', OUTBOUND, TRADE_MEDIA_CAMPAIGN, ...SENT_CAMPAIGNS].includes(i.campaign)).map((i) => i.campaign));
+    const grouped = new Set(data.items.filter((i) => i.type !== 'event' && i.campaign && !['Nieuwe UX Belgisch platform', 'Medipim Academy', OUTBOUND, GOOGLE_ADS, TRADE_MEDIA_CAMPAIGN, ...SENT_CAMPAIGNS].includes(i.campaign)).map((i) => i.campaign));
     expect([...grouped].sort()).toEqual(['APP Conference and Trade Exhibition', 'Expopharm', 'GIRP PharmaConnect 2027', 'Infarma', 'Pharmacy Connect', 'PharmagoraPlus', 'The Pharmacy Show', 'Vital Annual Conference']);
     const withTodos = data.items.filter((i) => i.type === 'event' && data.todos.some((t) => t.itemId === i.id)).map((i) => i.title).sort();
     expect(withTodos).toEqual(['APP Conference and Trade Exhibition', 'Expopharm', 'GIRP PharmaConnect 2027', 'Infarma', 'Pharmacy Connect', 'PharmagoraPlus', 'The Pharmacy Show', 'Vital Annual Conference']);
