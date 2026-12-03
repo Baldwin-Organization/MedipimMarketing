@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { GOOGLE_ADS } from './seed-google';
 import { EXHIBITOR_BUDGET, addBudgetAndContent, agencyBudgets, agencyWithinBudget, addEvents, addVisits, addSeedTranslations, buildSeed, distributorPays, droppedEvents, duplicateEvents, eventsNotGoing, exhibitorBudgets, markExhibitors, markVisitors, addRetargeting, estimateEventBudgets, markViaMeditech, meditechAttends, reestimateVisits, mailLanguages, offHolidays, productionWeeks, removeMedimapper, retargetingInAllMarkets, splitRetargeting, teamChanges, startMidDecember, visitVital } from './seed';
 import { beforeWeekend, daysBetween, shiftIso } from './dates';
 import { PREVIOUS_OFFSETS } from './templates';
@@ -239,7 +240,7 @@ describe('Google retargeting campaign', () => {
     const [setup, campaign] = googleAds(data.items);
     const markets = { countries: ['BE', 'FR', 'DE', 'GB', 'LU', 'AT', 'ES', 'US', 'AU'], languages: ['nl', 'fr', 'de', 'en', 'es'], status: 'gepland', owner: 'Ioana' };
     expect(setup).toMatchObject({ ...markets, date: '2026-12-17', endDate: '2026-12-31', budgetPlanned: 600 });
-    expect(campaign).toMatchObject({ ...markets, date: '2027-01-01', endDate: '2027-12-31', budgetPlanned: 16470 });
+    expect(campaign).toMatchObject({ ...markets, date: '2027-01-01', endDate: '2027-12-31', budgetPlanned: 4000 });
     expect(campaign.translations?.en?.title && setup.translations?.en?.title).toBeTruthy();
     const todos = data.todos.filter((t) => t.itemId === setup.id);
     expect(todos).toHaveLength(4);
@@ -251,7 +252,7 @@ describe('Google retargeting campaign', () => {
     const data = build();
     expect(splitRetargeting(data, () => 'x')).toEqual({ items: [], todos: [] });
     const [setup, campaign] = googleAds(data.items);
-    const older = { ...campaign, id: setup.id, date: '2026-12-17', createdAt: setup.createdAt };
+    const older = { ...campaign, id: setup.id, date: '2026-12-17', budgetPlanned: 16470, createdAt: setup.createdAt };
     const items = data.items.filter((i) => i.id !== campaign.id).map((i) => (i.id === setup.id ? older : i));
     let n = 0;
     const changes = splitRetargeting({ items }, () => `new${n++}`);
@@ -672,7 +673,7 @@ describe('production weeks', () => {
     const result = [...after.values()];
     const added = result.filter((t) => t.id.startsWith('m'));
     expect(added.map((t) => t.title)).toEqual(Array(3).fill('Advertentieteksten en visuals maken'));
-    const expected = fresh.todos.filter((t) => t.id !== moved.id && t.id !== finished.id && !(t.title === 'Advertentieteksten en visuals maken' && byId.get(t.itemId)!.channel === 'LinkedIn Ads'));
+    const expected = fresh.todos.filter((t) => t.id !== moved.id && t.id !== finished.id && byId.get(t.itemId)!.campaign !== GOOGLE_ADS && !(t.title === 'Advertentieteksten en visuals maken' && byId.get(t.itemId)!.channel === 'LinkedIn Ads'));
     for (const t of expected) expect([t.title, after.get(t.id)!.dueDate, after.get(t.id)!.phase]).toEqual([t.title, t.dueDate, t.phase]);
     expect(after.get(moved.id)!.dueDate).toBe(todos.find((t) => t.id === moved.id)!.dueDate);
     expect(after.get(finished.id)!.dueDate).toBe(finished.dueDate);

@@ -186,9 +186,15 @@ De publicaties starten in de week van 14 december 2026, de voorbereiding een pro
 eerder, vanaf maandag 30 november: geen to do valt vroeger. De Google-retargeting (alle negen
 markten) wordt begin december opgezet en gaat live op 17 december. Die opstart is een apart
 item met de opzet-to-do's en € 600 voor de twee weken in december; de campagne zelf loopt van
-1 januari tot eind 2027 met € 16.470 van het Google-budget, zodat die kosten in 2027
-tellen. Daarnaast lopen twee zoekcampagnes tot eind 2027 (`src/data/seed-budget.ts`): voor
-producenten en merken vanaf 1 februari (€ 4.350) en voor softwarehuizen vanaf 1 maart (€ 3.000). De wekelijkse posts op de
+1 januari tot eind 2027 met een eerste plafond van € 4.000, zodat die kosten in 2027
+tellen. Daarnaast volgt Google Ads het voorstel dat op 3 december 2026 werd nagelezen
+(thema "Google Ads 2027: zoekcampagnes FR, DE, AT, UK", `src/data/seed-google.ts`): een
+zoekcampagne per land vanaf 1 februari (Frankrijk € 5.500, Duitsland € 4.500, Oostenrijk
+€ 2.000, VK € 4.500), elk met advertentiegroepen voor fabrikanten en merken, groothandels en
+software en API, een merkcampagne op [medipim] in de negen markten (€ 600) en een
+opstart-item met de stappen van december tot de evaluatie eind maart. De € 5.217 die vrij blijft
+op de Google-post wordt eind maart herverdeeld. Ze vervangen de twee zoekcampagnes per doelgroep
+van eerder (€ 4.350 en € 3.000); een browser met oudere startinhoud krijgt dat eenmalig. De wekelijkse posts op de
 Medipim-pagina beginnen op 15 december. De drie vervolgposts over de nieuwe UX (rondleiding, drie
 dingen die je misschien nog niet zag, vraag van sales) staan als idee zonder datum. Een browser
 met oudere startinhoud verschuift eenmalig mee, behalve items die iemand al verplaatste.

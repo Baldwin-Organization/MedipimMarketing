@@ -8,6 +8,7 @@ import { addOutbound, buildOutbound, focusOutbound, outboundProduction, outbound
 import { AGENCY_SHARE, BUDGET_2027_AGENCY_ON_TOP, BUDGET_2027_AGENCY_WITHIN, SEED_BUDGETS, SEED_PILLARS, UX_LAUNCH_CONTENT_ID, academyLanguages, academyUpdate, buildSeedContent, contentIdeasUpdate, decemberFillUpdate, weeklyFillUpdate } from './seed-content';
 import { addPlacements, buildPlacements } from './seed-media';
 import { agencyFee, agencyWithoutFairs, emailToGoogle, searchCampaigns } from './seed-budget';
+import { REMARKETING_CEILING, buildGoogleAds, googleAds2027 } from './seed-google';
 import { buildSentMailings } from './seed-sent';
 import { moveItem, scopeTodos } from './schedule';
 import { WEEKLY_CHANNEL, WEEKLY_FROM, scheduleWeekly } from './seed-weekly';
@@ -353,6 +354,13 @@ export const SEED_UPDATES: { key: string; apply: (data: Contents) => SeedChanges
   { key: 'mc-seed-updates-44', apply: agencyWithoutFairs },
   { key: 'mc-seed-updates-45', apply: (data) => ({ items: boostPosts(data.items) }) },
   { key: 'mc-seed-updates-46', apply: focusOutbound },
+  {
+    key: 'mc-seed-updates-47',
+    apply: (data) => {
+      const google = googleAds2027(data, newId);
+      return { items: [...google.items, ...remarketingCeiling(data.items)], todos: google.todos, deleteItems: google.deleteItems };
+    },
+  },
 ];
 
 /** The agency's service fee for every year with a budget and no agency line yet, at its share of the other lines. */
@@ -744,12 +752,12 @@ export function buildSeed(makeId: () => string): Contents {
   const events = planEvents({ items, todos }, makeId);
   const outbound = buildOutbound(makeId, now);
   const placements = buildPlacements(makeId, now);
-  const search = searchCampaigns({ items: [] }, makeId, now);
+  const google = buildGoogleAds(makeId, now);
   const agency = agencyFee({ items: [], budgets: SEED_BUDGETS }, makeId, now);
-  const planned = [...items, ...retargeting.items, ...search.items, ...agency, ...events.items, ...outbound.items, ...placements.items, ...buildSentMailings(makeId, now)];
+  const planned = [...items, ...mergeById(retargeting.items, remarketingCeiling(retargeting.items, now)), ...google.items, ...agency, ...events.items, ...outbound.items, ...placements.items, ...buildSentMailings(makeId, now)];
   const content = buildSeedContent(now);
   const weekly = scheduleWeekly({ items: planned, content, pillars: SEED_PILLARS }, makeId);
-  const team = assignTeam({ items: mergeById(planned, weekly.items), todos: [...todos, ...retargeting.todos, ...search.todos, ...events.todos, ...outbound.todos, ...placements.todos, ...weekly.todos] });
+  const team = assignTeam({ items: mergeById(planned, weekly.items), todos: [...todos, ...retargeting.todos, ...google.todos, ...events.todos, ...outbound.todos, ...placements.todos, ...weekly.todos] });
   return {
     items: mergeById(team.items, boostPosts(team.items, now)),
     todos: team.todos,
@@ -774,9 +782,30 @@ const RETARGETING_BUDGET = 16470;
 const RETARGETING_YEAR_START: IsoDate = '2027-01-01';
 /** The sentence about the Google budget, before and after the search campaigns came next to the retargeting. */
 const RETARGETING_SHARE = {
-  nl: ['Het is de enige Google-campagne en krijgt het volledige Google-budget.', 'Daarnaast lopen zoekcampagnes voor producenten en softwarehuizen; de retargeting krijgt € 16.470 van het Google-budget.'],
-  en: ['It is the only Google campaign and gets the whole Google budget.', 'Search campaigns for manufacturers and software companies run next to it; the retargeting gets € 16,470 of the Google budget.'],
+  nl: [
+    'Het is de enige Google-campagne en krijgt het volledige Google-budget.',
+    'Daarnaast lopen zoekcampagnes voor producenten en softwarehuizen; de retargeting krijgt € 16.470 van het Google-budget.',
+    'Daarnaast lopen zoekcampagnes in Frankrijk, Duitsland, Oostenrijk en het VK en een merkcampagne. De retargeting start met een plafond van € 4.000, als de doelgroepen groot genoeg zijn en de campagne levert; eerst bezoekers van de B2B-oplossingspagina’s, zonder wie recent een aanvraag deed. Meer budget na de evaluatie eind maart, op basis van extra gekwalificeerde leads.',
+  ],
+  en: [
+    'It is the only Google campaign and gets the whole Google budget.',
+    'Search campaigns for manufacturers and software companies run next to it; the retargeting gets € 16,470 of the Google budget.',
+    'Search campaigns in France, Germany, Austria and the UK and a brand campaign run next to it. The retargeting starts with a ceiling of € 4,000, if the audiences are large enough and the campaign delivers; first visitors of the B2B solution pages, excluding recent converters. More budget after the end-of-March review, based on incremental qualified leads.',
+  ],
 };
+
+/** The 2027 retargeting at its first ceiling next to the Google Ads 2027 search campaigns, while it still holds the earlier amount and text. */
+export function remarketingCeiling(items: Item[], now = new Date().toISOString()): Item[] {
+  return items
+    .filter((i) => i.type === 'campaign' && i.title === RETARGETING_TITLE && i.date === RETARGETING_YEAR_START && (i.budgetPlanned === RETARGETING_BUDGET || i.description.includes(RETARGETING_SHARE.nl[1])))
+    .map((i) => ({
+      ...i,
+      ...(i.budgetPlanned === RETARGETING_BUDGET && { budgetPlanned: REMARKETING_CEILING }),
+      description: i.description.replace(RETARGETING_SHARE.nl[1], RETARGETING_SHARE.nl[2]),
+      translations: { ...i.translations, en: { ...i.translations?.en, description: i.translations?.en?.description?.replace(RETARGETING_SHARE.en[1], RETARGETING_SHARE.en[2]) } },
+      updatedAt: now,
+    }));
+}
 const RETARGETING_TEXT = {
   title: RETARGETING_TITLE,
   description: `Doorlopende Google Ads-campagne die iedereen die de Medipim-website bezocht opnieuw bereikt in de negen markten: België, Frankrijk, Duitsland, het Verenigd Koninkrijk, Luxemburg, Oostenrijk, Spanje, de Verenigde Staten en Australië. Per markt een eigen remarketingdoelgroep en advertenties in de taal van dat land. ${RETARGETING_SHARE.nl[1]} De campagne loopt permanent: de einddatum is het einde van budgetjaar 2027 en schuift elk jaar mee op.`,
