@@ -321,6 +321,13 @@ Een Teamleader-refresh token werkt één keer; de server bewaart het volgende op
 omgeving: na `teamleader-auth.mjs` hoort het alleen op Railway. De Google-login hangt aan het
 account dat toestemming gaf en leest wat dat account in Search Console en Analytics mag zien.
 
+Wie de app gebruikt staat op `/statsjklm` (`server/stats.mjs`), achter dezelfde login maar
+nergens gelinkt: wie nu online is, de bezoeken van de laatste 90 dagen en de meest bekeken
+pagina's. Omdat iedereen één login deelt, zijn er geen namen: een sessie is één aanmelding in
+één browser, met de browser en het IP-adres zonder het laatste deel. De app meldt elke geopende
+pagina en, zolang het tabblad zichtbaar is, elke minuut dat ze in gebruik is (`/api/track`). De
+server bewaart dat 90 dagen in `visits.jsonl` op het volume (`STATS_DIR`, standaard `/data`).
+
 Lokaal: `npm run server` start de server op poort 8787 met de waarden uit `.env.local`
 (niet in git), en `npm run dev` stuurt `/api` daarheen. Voor lokaal testen zetten
 `teamleader-auth.mjs` en `google-auth.mjs` een access token van een uur in `.env.local`.
