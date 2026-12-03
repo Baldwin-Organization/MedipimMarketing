@@ -186,17 +186,16 @@ contentstuk "Lancering nieuwe UX Belgisch platform".
 De publicaties starten in de week van 14 december 2026, de voorbereiding een productieweek
 eerder, vanaf maandag 30 november: geen to do valt vroeger. De Google-retargeting (alle negen
 markten) wordt begin december opgezet en gaat live op maandag 7 december. Alle Google-campagnes
-pauzeren van 24 december tot en met 3 januari (`decemberStart` in `src/data/seed.ts`). De opstart
-is een apart item met de opzet-to-do's en € 600 voor december; de campagne zelf loopt van
-4 januari tot eind 2027 met een eerste plafond van € 4.000, zodat die kosten in 2027
-tellen. Daarnaast volgt Google Ads het voorstel dat op 3 december 2026 werd nagelezen
+pauzeren van 24 december tot en met 3 januari (`decemberStart` en `googleFromDecember` in
+`src/data/seed.ts`). Elke Google-campagne is één item van 7 december 2026 tot eind 2027 met
+budgetjaar 2027 (`budgetYear`), zodat ook de kosten van december in 2027 tellen; de retargeting
+heeft de opzet-to-do's en een eerste plafond van € 4.000. Daarnaast volgt Google Ads het voorstel dat op 3 december 2026 werd nagelezen
 (thema "Google Ads 2027: zoekcampagnes FR, DE, AT, UK", `src/data/seed-google.ts`): een
 zoekcampagne per land (Frankrijk € 5.500, Duitsland € 4.500, Oostenrijk
 € 2.000, VK € 4.500), elk met advertentiegroepen voor fabrikanten en merken, groothandels en
 software en API, een merkcampagne op [medipim] in de negen markten (€ 600) en een
 opstart-item met de stappen van december tot de evaluatie eind maart. Ze starten op maandag
-7 december 2026: van 7 tot 23 december als apart item met € 800 (de dagbudgetten, in 2026), en
-vanaf 4 januari op het budget van 2027; de voorbereiding (Keyword Planner, beleidscheck, review,
+7 december 2026 op het budget van 2027; de voorbereiding (Keyword Planner, beleidscheck, review,
 gepauzeerd bouwen) ligt op 4 december. De € 5.217 die vrij blijft
 op de Google-post wordt eind maart herverdeeld. Ze vervangen de twee zoekcampagnes per doelgroep
 van eerder (€ 4.350 en € 3.000); een browser met oudere startinhoud krijgt dat eenmalig. De wekelijkse posts op de

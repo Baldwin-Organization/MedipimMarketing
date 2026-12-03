@@ -39,6 +39,8 @@ export interface Item {
   medium?: string;
   /** Overrides the budget line that follows from type, channel and participation; `geen` keeps the item out of every line. */
   budgetLine?: BudgetLine | 'geen';
+  /** The budget year the costs count in, when not the year of `date`. */
+  budgetYear?: number;
   /** Euro, excl. btw. */
   budgetPlanned?: number;
   /** Euro, excl. btw. */

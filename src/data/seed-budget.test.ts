@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { byLine } from './budget';
-import { buildSeed, decemberStart, rebalance2027, remarketingCeiling } from './seed';
+import { buildSeed, decemberStart, googleFromDecember, rebalance2027, remarketingCeiling } from './seed';
 import { GOOGLE_ADS, googleAds2027 } from './seed-google';
 import { SEARCH_CAMPAIGNS, agencyFeeFor, agencyWithoutFairs, spread } from './seed-budget';
 import { BUDGET_2027_AGENCY_WITHIN, SEED_BUDGETS } from './seed-content';
@@ -30,9 +30,9 @@ describe('2027 budget plan', () => {
       ['MP | AT | Search', 2000, 'AT', 'Ioana'],
       ['MP | UK | Search', 4500, 'GB', 'Ioana'],
       ['MP | ALL | Brand', 600, 'BE,FR,DE,GB,LU,AT,ES,US,AU', 'Ioana'],
-      ['Google Ads zoek- en merkcampagnes – start december 2026', 800, 'FR,DE,AT,GB', 'Ioana'],
     ]);
-    expect(google.filter((i) => i.countries.length === 1).every((i) => i.date === '2027-01-04' && data.todos.filter((t) => t.itemId === i.id).length === 3)).toBe(true);
+    expect(google.filter((i) => i.budgetPlanned).every((i) => i.date === '2026-12-07' && i.budgetYear === 2027)).toBe(true);
+    expect(google.filter((i) => i.countries.length === 1).every((i) => data.todos.filter((t) => t.itemId === i.id).length === 3)).toBe(true);
     expect(data.todos.filter((t) => t.itemId === google[0].id).map((t) => t.owner)).toContain('Maarten');
     const retargeting = data.items.find((i) => i.title.startsWith('Google retargeting websitebezoekers (9'))!;
     expect(retargeting.budgetPlanned).toBe(4000);
@@ -56,9 +56,10 @@ describe('2027 budget plan', () => {
         ? {
           ...i,
           date: '2027-01-01',
+          budgetYear: undefined,
           budgetPlanned: 16470,
-          description: i.description.replace(/Daarnaast lopen .*?gekwalificeerde leads\./, 'Het is de enige Google-campagne en krijgt het volledige Google-budget.'),
-          translations: { ...i.translations, en: { ...i.translations?.en, description: i.translations?.en?.description?.replace(/Search campaigns in .*?qualified leads\./, 'It is the only Google campaign and gets the whole Google budget.') } },
+          description: i.description.replace(/Daarnaast lopen .*?gekwalificeerde leads\./, 'Het is de enige Google-campagne en krijgt het volledige Google-budget.').replace(/ Start op maandag 7 december 2026.*$/, ''),
+          translations: { ...i.translations, en: { ...i.translations?.en, description: i.translations?.en?.description?.replace(/Search campaigns in .*?qualified leads\./, 'It is the only Google campaign and gets the whole Google budget.').replace(/ Starts on Monday 7 December 2026.*$/, '') } },
         }
         : i)),
       todos: fresh.todos.filter((t) => !added.has(t.itemId)),
@@ -88,7 +89,15 @@ describe('2027 budget plan', () => {
     const ceiling = remarketingCeiling(after.items);
     const kept = { items: merge(after.items.filter((i) => !third.deleteItems.includes(i.id)), [...third.items, ...ceiling]), todos: [...after.todos.filter((t) => !third.deleteItems.includes(t.itemId)), ...third.todos] };
     const fourth = decemberStart(kept, () => `d${g++}`);
-    const final = { items: merge(kept.items, fourth.items), todos: merge(kept.todos, fourth.todos), budgets: after.budgets };
+    const started = { items: merge(kept.items, fourth.items), todos: merge(kept.todos, fourth.todos) };
+    const fifth = googleFromDecember(started);
+    expect(fifth.deleteItems).toHaveLength(1);
+    const gone = new Set(fifth.deleteItems);
+    const final = {
+      items: merge(started.items, fifth.items!).filter((i) => !gone.has(i.id)),
+      todos: merge(started.todos, fifth.todos!).filter((t) => !gone.has(t.itemId)),
+      budgets: after.budgets,
+    };
     const shape = (i: Item) => `${i.title}|${i.date}|${i.budgetPlanned ?? ''}|${i.countries.join()}|${i.description}`;
     const googleOf = (d: { items: Item[] }) => d.items.filter((i) => i.campaign === GOOGLE_ADS);
     expect(googleOf(final).map(shape).sort()).toEqual(googleOf(fresh).map(shape).sort());
@@ -96,8 +105,9 @@ describe('2027 budget plan', () => {
       .map((t) => `${d.items.find((i) => i.id === t.itemId)!.title}|${t.title}|${t.dueDate}|${t.offsetDays}|${t.phase ?? ''}|${t.owner}`).sort();
     expect(todoShape(final)).toEqual(todoShape(fresh));
     const finalRetargeting = final.items.find((i) => i.id === retargeting.id)!;
-    expect([finalRetargeting.date, finalRetargeting.budgetPlanned, finalRetargeting.description, finalRetargeting.translations?.en?.description]).toEqual(['2027-01-04', 4000, retargeting.description, retargeting.translations?.en?.description]);
+    expect([finalRetargeting.date, finalRetargeting.budgetPlanned, finalRetargeting.description, finalRetargeting.translations?.en?.description]).toEqual(['2026-12-07', 4000, retargeting.description, retargeting.translations?.en?.description]);
     expect(decemberStart(final, () => 'x')).toEqual({ items: [], todos: [] });
+    expect(googleFromDecember(final)).toEqual({ items: [], todos: [], deleteItems: [] });
     expect(line(final, 'google')).toMatchObject(line(fresh, 'google'));
     expect(googleAds2027(final, () => 'x')).toEqual({ items: [], todos: [], deleteItems: [] });
     expect(remarketingCeiling(final.items)).toEqual([]);

@@ -195,8 +195,10 @@ const LAUNCH_DATE_TEXT = {
 
 /** The search and brand campaigns from 7 to 23 December 2026, before the 2027 budget starts. */
 export const DECEMBER_BUDGET = 800;
+/** The December item before the campaigns themselves started in December; see `googleFromDecember` in `seed.ts`. */
+export const DECEMBER_TITLE = 'Google Ads zoek- en merkcampagnes – start december 2026';
 const DECEMBER_TEXT = {
-  title: 'Google Ads zoek- en merkcampagnes – start december 2026',
+  title: DECEMBER_TITLE,
   description: 'De vier zoekcampagnes (Frankrijk, Duitsland, Oostenrijk, VK) en de merkcampagne starten op maandag 7 december, met dezelfde instellingen als in 2027. Van 24 december tot en met 3 januari staan alle Google-campagnes op pauze; op maandag 4 januari lopen ze verder op het Google-budget van 2027. Het bedrag is de besteding van 7 tot 23 december aan de geplande dagbudgetten (ongeveer € 47 per dag samen), een inschatting.',
   en: {
     title: 'Google Ads search and brand campaigns – start December 2026',
@@ -247,7 +249,7 @@ export function googleDecember(data: { items: Item[]; todos: Todo[] }, makeId: (
       todos.push(stepTodo({ ...launch, date: launchDate }, s, makeId()));
     }
   }
-  if (!data.items.some((i) => i.title === DECEMBER_TEXT.title)) {
+  if (!data.items.some((i) => i.title === DECEMBER_TEXT.title) && !google.some((i) => i.date === DECEMBER_START && i.budgetYear)) {
     items.push({
       ...base(now), id: makeId(), title: DECEMBER_TEXT.title, description: DECEMBER_TEXT.description, date: DECEMBER_START, endDate: '2026-12-23',
       budgetPlanned: DECEMBER_BUDGET, audiences: AUDIENCES, countries: ['FR', 'DE', 'AT', 'GB'], languages: ['fr', 'de', 'en'],
