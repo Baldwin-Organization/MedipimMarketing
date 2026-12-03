@@ -57,6 +57,19 @@ function useColorMode() {
   return [mode, setMode] as const;
 }
 
+/** Tells the server which page is open and, every minute while the tab is visible, that the app is in use. */
+function Usage() {
+  const page = useLocation().pathname;
+  useEffect(() => {
+    if (!import.meta.env.PROD) return;
+    const send = (kind: 'view' | 'ping') => navigator.sendBeacon('/api/track', new URLSearchParams({ kind, page }));
+    send('view');
+    const timer = window.setInterval(() => document.visibilityState === 'visible' && send('ping'), 60_000);
+    return () => window.clearInterval(timer);
+  }, [page]);
+  return null;
+}
+
 export function App() {
   const store = useStore();
   const { toast } = useUi();
@@ -64,6 +77,7 @@ export function App() {
   const [language, setLanguage] = useLanguage();
   return (
     <HashRouter key={language}>
+      <Usage />
       <div className="mc-app">
         <aside className="mc-sidebar">
           <div className="mc-brand">

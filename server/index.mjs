@@ -11,6 +11,7 @@ import { gzipSync } from 'node:zlib';
 import { prospects } from './crm.mjs';
 import { ads, analytics, searchConsole } from './google.mjs';
 import { attempts, checkCredentials, clearedCookie, loginLang, loginPage, loginRequired, readCookie, sessionCookie, sessionToken, validSession } from './login.mjs';
+import { STATS_PATH, sessionId, statsPage, visitLog } from './stats.mjs';
 import { teamleader } from './teamleader.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -45,6 +46,9 @@ async function authorized(req) {
 }
 
 const failures = attempts();
+const visits = visitLog(process.env.STATS_DIR ?? (existsSync('/data') ? '/data' : join(ROOT, '.data')));
+setInterval(() => visits.prune(), 864e5).unref();
+const sessionOf = (req) => sessionId(readCookie(req.headers.cookie) ?? req.headers.authorization ?? clientIp(req));
 const secure = (req) => req.headers['x-forwarded-proto'] === 'https';
 const clientIp = (req) => String(req.headers['x-forwarded-for'] ?? req.socket.remoteAddress ?? '').split(',')[0].trim();
 
@@ -69,7 +73,9 @@ async function login(req, res) {
   const form = await formBody(req);
   if (await checkCredentials(form.get('name'), form.get('password'), process.env)) {
     failures.reset(ip);
-    return res.writeHead(303, { Location: '/', 'Set-Cookie': sessionCookie(sessionToken(process.env), secure(req)), 'Cache-Control': 'no-store' }).end();
+    const token = sessionToken(process.env);
+    visits.record({ sid: sessionId(token), kind: 'login', page: '/', ua: req.headers['user-agent'], ip });
+    return res.writeHead(303, { Location: '/', 'Set-Cookie': sessionCookie(token, secure(req)), 'Cache-Control': 'no-store' }).end();
   }
   failures.fail(ip);
   console.log(JSON.stringify({ route: '/login', failed: true }));
@@ -114,6 +120,16 @@ async function crm(req, res) {
   }
 }
 
+async function track(req, res) {
+  if (req.method !== 'POST') return res.writeHead(405).end();
+  const body = await formBody(req);
+  const kind = body.get('kind');
+  if (kind === 'view' || kind === 'ping') {
+    visits.record({ sid: sessionOf(req), kind, page: body.get('page'), ua: req.headers['user-agent'], ip: clientIp(req) });
+  }
+  res.writeHead(204, { 'Cache-Control': 'no-store' }).end();
+}
+
 function send(res, status, body) {
   res.writeHead(status, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' }).end(JSON.stringify(body));
 }
@@ -145,6 +161,8 @@ createServer(async (req, res) => {
   }
   if (url.pathname.startsWith('/api/impact/')) return api(res, url);
   if (url.pathname === '/api/crm/prospects') return crm(req, res);
+  if (url.pathname === '/api/track') return track(req, res);
+  if (url.pathname === STATS_PATH) return html(res, 200, statsPage(await visits.read()));
   if (req.method !== 'GET' && req.method !== 'HEAD') return res.writeHead(405).end();
   file(res, url.pathname);
 }).listen(Number(process.env.PORT ?? 8787), () => console.log(`listening on ${process.env.PORT ?? 8787}`));

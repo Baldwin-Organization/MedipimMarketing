@@ -6,3 +6,4 @@ demo-output
 .vite
 *.tsbuildinfo
 .env.local
+.data
