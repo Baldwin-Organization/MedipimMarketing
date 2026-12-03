@@ -145,8 +145,9 @@ De interface is tweetalig (Nederlands en Engels, te wisselen onderaan de zijbalk
   eerst, met voor- en achternaam apart, klaar voor de nieuwsbrieftool. Organisaties die bezwaar
   maakten tegen prospectie komen er niet in; een nieuw filter laat adressen weg die niet op de
   bronpagina gevonden werden. De server leest de CRM-database alleen (`server/crm.mjs`).
-- **Lokale opslag** in IndexedDB, met JSON-export en -import en een knop om de
-  startinhoud te herstellen. Donkere modus.
+- **Lokale opslag** in IndexedDB. De site toont het plan, de aanpak, de beslissingen en de
+  strategie; de uitvoering loopt via de AI-agents van het team en Jira, dus er zijn geen knoppen
+  om gegevens te exporteren of te importeren. Donkere modus.
 - **Twee talen**: NL/EN-schakelaar onderaan de zijbalk; de keuze wordt in de browser
   onthouden. Alle interfacetekst, kanalen, statussen, doelgroepen, producttypes,
   standaard-to do's, landnamen, datums en bedragen volgen de taal. Ook de inhoud is

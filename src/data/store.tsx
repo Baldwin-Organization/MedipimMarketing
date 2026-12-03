@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { todayIso } from './dates';
-import { IndexedDbRepository, newId, parseDataset, toDataset, type Contents, type Repository } from './repository';
+import { IndexedDbRepository, newId, type Contents, type Repository } from './repository';
 import { moveItem, moveTodo, rollForward, todosFromTemplate, type ScheduledTodo } from './schedule';
 import { SEED_UPDATES, buildSeed } from './seed';
 import { HAS_PERIOD } from './meta';
@@ -41,8 +41,6 @@ interface Store {
   toggleTodo(id: string): Promise<void>;
   moveItemTo(id: string, date: IsoDate): Promise<number>;
   moveTodoTo(id: string, date: IsoDate): Promise<void>;
-  exportJson(): string;
-  importJson(json: string): Promise<void>;
   templateTodos(draft: ItemDraft): Todo[];
 }
 
@@ -265,12 +263,6 @@ export function StoreProvider({ children, repository }: { children: ReactNode; r
       async deleteProspectFilter(id) {
         await repo.deleteProspectFilter(id);
         setProspectFilters((prev) => prev.filter((f) => f.id !== id));
-      },
-      exportJson: () => JSON.stringify(toDataset({ items, todos: rawTodos, budgets, pillars, content, revenues, prospectFilters }), null, 2),
-      async importJson(json) {
-        const data = parseDataset(json);
-        await repo.replaceAll(data);
-        apply(data);
       },
     };
   }, [ready, blocked, today, items, itemsById, todos, rawTodos, budgets, revenues, pillars, sortedPillars, content, prospectFilters, sortedProspectFilters, repo, upsertItems, upsertTodos]);
