@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { HashRouter, NavLink, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { MedipimLogo } from './components/logo';
@@ -57,38 +57,6 @@ function useColorMode() {
   return [mode, setMode] as const;
 }
 
-function DataActions() {
-  const store = useStore();
-  const { notify } = useUi();
-  const file = useRef<HTMLInputElement>(null);
-  const download = () => {
-    const blob = new Blob([store.exportJson()], { type: 'application/json' });
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(blob);
-    a.download = `${t.app.exportFile}-${store.today}.json`;
-    a.click();
-    URL.revokeObjectURL(a.href);
-    notify(t.app.exported);
-  };
-  const upload = async (f: File | undefined) => {
-    if (!f) return;
-    try {
-      await store.importJson(await f.text());
-      notify(t.app.imported);
-    } catch (err) {
-      notify(err instanceof Error ? err.message : t.app.importFailed);
-    }
-    if (file.current) file.current.value = '';
-  };
-  return (
-    <div className="mc-sidebar-actions">
-      <Button variant="text" intent="secondary" size="small" startIcon="download" onClick={download}>{t.app.export}</Button>
-      <Button variant="text" intent="secondary" size="small" startIcon="upload" onClick={() => file.current?.click()}>{t.app.import}</Button>
-      <input ref={file} type="file" accept="application/json" hidden onChange={(e) => upload(e.target.files?.[0])} />
-    </div>
-  );
-}
-
 export function App() {
   const store = useStore();
   const { toast } = useUi();
@@ -111,7 +79,6 @@ export function App() {
             ))}
           </nav>
           <div className="mc-sidebar-foot">
-            <DataActions />
             <Button
               variant="text"
               intent="secondary"
