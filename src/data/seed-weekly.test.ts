@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { fromIso, toIso } from './dates';
 import { buildSeed, fillAndScheduleWeekly } from './seed';
 import type { Item } from './types';
+import { PHARMACY_TIPS_CAMPAIGN } from './seed-tips';
 import { WEEKLY_CHANNEL, WEEKLY_FROM, WEEKLY_TO, scheduleWeekly } from './seed-weekly';
 
 const build = () => { let n = 0; return buildSeed(() => `id${n++}`); };
@@ -36,7 +37,7 @@ describe('weekly rhythm on the Medipim page', () => {
     const dec = ['content-new-ux-highlights', 'content-new-ux-question', 'content-year-greeting', 'content-2026-numbers', 'content-2027-numbers'];
     const old = {
       ...data,
-      items: data.items.filter((i) => !isWeekly(i)).map((i) => (i.contentId === 'content-pharmagora' ? { ...i, contentId: undefined } : i)),
+      items: data.items.filter((i) => !isWeekly(i) && i.campaign !== PHARMACY_TIPS_CAMPAIGN).map((i) => (i.contentId === 'content-pharmagora' ? { ...i, contentId: undefined } : i)),
       content: data.content.filter((p) => !dec.includes(p.id)),
     };
     const changes = fillAndScheduleWeekly({ ...old, todos: [] });
