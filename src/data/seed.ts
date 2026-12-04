@@ -7,6 +7,7 @@ import { eventLanguages, eventTodoDay, planEvents, visitorPostTexts } from './se
 import { addOutbound, buildOutbound, focusOutbound, outboundProduction, outboundWaveDates } from './seed-outbound';
 import { AGENCY_SHARE, BUDGET_2027_AGENCY_ON_TOP, BUDGET_2027_AGENCY_WITHIN, SEED_BUDGETS, SEED_PILLARS, UX_LAUNCH_CONTENT_ID, academyLanguages, academyUpdate, buildSeedContent, contentIdeasUpdate, decemberFillUpdate, weeklyFillUpdate } from './seed-content';
 import { addPlacements, buildPlacements } from './seed-media';
+import { addPharmacyTips, buildPharmacyTips } from './seed-tips';
 import { agencyFee, agencyWithoutFairs, emailToGoogle, searchCampaigns } from './seed-budget';
 import { DECEMBER_START, DECEMBER_TITLE, GOOGLE_ADS, REMARKETING_CEILING, RESUME, buildGoogleAds, googleAds2027, googleDecember } from './seed-google';
 import { buildSentMailings } from './seed-sent';
@@ -363,6 +364,7 @@ export const SEED_UPDATES: { key: string; apply: (data: Contents) => SeedChanges
   },
   { key: 'mc-seed-updates-48', apply: (data) => decemberStart(data, newId) },
   { key: 'mc-seed-updates-49', apply: (data) => googleFromDecember(data) },
+  { key: 'mc-seed-updates-50', apply: (data) => addPharmacyTips(data, newId) },
 ];
 
 /** The agency's service fee for every year with a budget and no agency line yet, at its share of the other lines. */
@@ -756,10 +758,11 @@ export function buildSeed(makeId: () => string): Contents {
   const placements = buildPlacements(makeId, now);
   const google = buildGoogleAds(makeId, now);
   const agency = agencyFee({ items: [], budgets: SEED_BUDGETS }, makeId, now);
+  const tips = buildPharmacyTips(makeId, now);
   const planned = [...items, ...mergeById(retargeting.items, remarketingCeiling(retargeting.items, now)), ...google.items, ...agency, ...events.items, ...outbound.items, ...placements.items, ...buildSentMailings(makeId, now)];
   const content = buildSeedContent(now);
   const weekly = scheduleWeekly({ items: planned, content, pillars: SEED_PILLARS }, makeId);
-  const team = assignTeam({ items: mergeById(planned, weekly.items), todos: [...todos, ...retargeting.todos, ...google.todos, ...events.todos, ...outbound.todos, ...placements.todos, ...weekly.todos] });
+  const team = assignTeam({ items: [...mergeById(planned, weekly.items), ...tips.items], todos: [...todos, ...retargeting.todos, ...google.todos, ...events.todos, ...outbound.todos, ...placements.todos, ...tips.todos, ...weekly.todos] });
   const december = decemberStart(team, makeId, now);
   const split = { items: mergeById(team.items, december.items), todos: mergeById(team.todos, december.todos) };
   const joined = googleFromDecember(split, now);
@@ -773,7 +776,7 @@ export function buildSeed(makeId: () => string): Contents {
     todos: started.todos,
     budgets: SEED_BUDGETS,
     pillars: SEED_PILLARS,
-    content: mergeById(content, weekly.content),
+    content: [...mergeById(content, weekly.content), ...tips.content],
     revenues: seedRevenues([]),
     prospectFilters: [],
   };
